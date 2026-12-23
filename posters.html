@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- funcleson-posters : keep this marker, screens use it to confirm an update is really this page -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -15,59 +16,49 @@
 <body>
   <img alt="" /><img alt="" />
   <script>
-    // To add a label: save it as assets/posters/full/<name>.webp (1080x1920) and list <name> here.
-    const LABELS = [
-      "a-hinderance-no-more",
-      "breakfast-of-beer-pong-champions",
-      "coconut-bartender",
-      "funcledaze",
-      "funclescrumptious",
-      "holy-ratrimony",
-      "ipassum-and-friends",
-      "neanderthalitan-stout",
-      "purpaul-drank",
-      "resonance-in-the-funcleverse",
-      "road-to-funclerado",
-      "scream-it",
-      "slave-to-the-check-ins",
-      "smooth-criminals",
-      "the-beer-of-beers",
-      "the-light-at-the-end-of-the-night",
-      "the-perfect-fathers-xoco",
-      "the-shmee",
-      "three-hos",
-    ];
+    // Shows every beer with label art in beers.json. Add labels with manage.html.
     const SHOW_MS = 15000;
     const UPDATE_CHECK_MS = 15 * 60000;
 
     const layers = [...document.querySelectorAll("img")];
     let front = 0, queue = [], last = "";
 
-    // Shuffled deck: every label is seen once before any repeats.
-    function nextLabel() {
+    // Shuffled deck: every label is seen once before any repeats. The list is read
+    // again for each deck, so new labels join without a reload.
+    let labels = [];
+    async function nextLabel() {
       if (!queue.length) {
-        queue = [...LABELS];
+        try {
+          const res = await fetch("beers.json?_=" + Date.now(), { cache: "no-store" });
+          const found = (await res.json()).beers.filter((b) => /^assets\/posters\/[\w\/-]+\.(webp|jpg)$/.test(b.full || b.art));
+          if (found.length) labels = found.map((b) => ({ src: b.full || b.art, name: String(b.name) }));
+        } catch { /* offline: reuse the last list */ }
+        if (!labels.length) throw new Error("no labels yet");
+        queue = [...labels];
         for (let i = queue.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [queue[i], queue[j]] = [queue[j], queue[i]];
         }
-        if (queue[queue.length - 1] === last) queue.unshift(queue.pop());
+        if (queue[queue.length - 1].src === last) queue.unshift(queue.pop());
       }
-      return (last = queue.pop());
+      const label = queue.pop();
+      last = label.src;
+      return label;
     }
 
     // The next label loads out of sight; if it fails, the current one stays up.
     async function advance() {
-      const label = nextLabel(), back = layers[1 - front];
+      const back = layers[1 - front];
       let wait = SHOW_MS;
       try {
+        const label = await nextLabel();
         // Load events, not decode(): decode() can stall when a player treats the page as hidden.
         await new Promise((ok, fail) => {
           back.onload = ok;
           back.onerror = fail;
-          back.src = "assets/posters/full/" + label + ".webp";
+          back.src = label.src;
         });
-        back.alt = label.replace(/-/g, " ");
+        back.alt = label.name;
         back.classList.add("show");
         layers[front].classList.remove("show");
         front = 1 - front;
@@ -83,7 +74,7 @@
         const res = await fetch(location.pathname, { cache: "no-store" });
         if (!res.ok) return;
         const text = await res.text();
-        if (version !== null && text !== version && text.includes("const LABELS")) location.reload();
+        if (version !== null && text !== version && text.includes("funcleson-posters")) location.reload();
         else if (version === null) version = text;
       } catch { /* offline: keep showing labels and try again later */ }
     }

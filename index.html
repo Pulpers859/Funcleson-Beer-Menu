@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
   <!-- Limits where this page may send or load data. Add a host here before calling a new service. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https:; connect-src 'self' https://docs.google.com https://*.googleusercontent.com https://api.rss2json.com https://api.allorigins.win https://accounts.spotify.com https://api.spotify.com; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https:; connect-src 'self' https://api.rss2json.com https://api.allorigins.win https://accounts.spotify.com https://api.spotify.com; base-uri 'none'; form-action 'none'" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Shrikhand&display=swap" rel="stylesheet" />
 
@@ -257,11 +257,11 @@
         <dt>Tap list</dt><dd id="stMenu">Not checked yet</dd>
         <dt>Check-ins</dt><dd id="stFeed">Not checked yet</dd>
         <dt>Spotify</dt><dd id="stSpotify">Not connected</dd>
+        <dt>To make changes</dt><dd>On your phone, open pulpers859.github.io/Funcleson-Beer-Menu/manage.html</dd>
       </dl>
       <div class="panel-btns">
         <button class="main" id="btnClose">Close</button>
         <button id="btnRefresh">Refresh now</button>
-        <button id="btnSpotify">Connect Spotify</button>
       </div>
     </div>
   </div>
@@ -271,46 +271,20 @@
 
   // ===================== SETTINGS =====================
   const CONFIG = {
-    // Google Sheet: File > Share > Publish to web > CSV. Paste that link here.
-    sheetUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vS8XJ2EmSMTcR_XrbIegnEEZvGCmix6h9EnEgQi-QwUpIM0JQ0GkdtbiD1X5V29gdG_S81hKd3Eh6QA/pub?output=csv",
-    // Used when the sheet is unavailable. Same columns as the sheet.
-    backupMenu: "menu.csv",
+    // Everything on the menu lives in this file. manage.html edits it from a phone.
+    beersFile: "beers.json",
+    spotifyFile: "spotify.json", // written by manage.html, only readable with this TV's screen link
     venueName: "Funcleson Funkatorium",
     venueRss: "https://untappd.com/rss/venue/9899874",
-    showComments: true,          // false hides what people wrote and keeps only beer + rating
     spotifyClientId: "2d65a25b08094613b3a685c6f9a513f2", // public ID, not a secret
-    menuEveryMs: 2 * 60 * 1000,
+    menuEveryMs: 60 * 1000,
     feedEveryMs: 5 * 60 * 1000,  // the feed service allows 1500 requests a day
     updateCheckMs: 15 * 60 * 1000,
     posterMs: 14000,
     checkinMs: 9000,
     menuPageMs: 16000,
-    menuMaxStaleMs: 24 * 3600 * 1000,
     liveWithinMs: 72 * 3600 * 1000
   };
-
-  // Label art in assets/posters. Facts are copied from the labels; blank means the label does not say.
-  const POSTERS = [
-    { id: "a-hinderance-no-more", name: "A Hinderance No More!", style: "American Brown Ale", notes: "Conditioned on roasted almonds, vanilla and birthday cake", abv: "6.5", color: "#e3bf82" },
-    { id: "breakfast-of-beer-pong-champions", name: "Breakfast of Beer Pong Champions", style: "French Toast Stout", notes: "Milk stout with maple syrup, Funclebread, cinnamon sticks and lactose", abv: "8.0", color: "#ee7fa6" },
-    { id: "coconut-bartender", name: "Coconut Bartender", style: "Milk Stout", notes: "With toasted coconut chips", abv: "6.6", color: "#e0994a" },
-    { id: "funcledaze", name: "Funcledaze", style: "", notes: "With natural lemon and strawberry puree", abv: "5.5", color: "#fff03a" },
-    { id: "funclescrumptious", name: "Funclescrumptious", style: "Milk Stout", notes: "", abv: "7.2", color: "#ff5c6c" },
-    { id: "holy-ratrimony", name: "Holy Ratrimony", style: "", notes: "", abv: "", color: "#e7a9c9" },
-    { id: "ipassum-and-friends", name: "IPAssum & Friends", style: "Hazy NEIPA", notes: "Our first hazy NEIPA", abv: "7.6", color: "#f0cb5b" },
-    { id: "neanderthalitan-stout", name: "Neanderthalitan Stout", style: "Stout", notes: "", abv: "6.9", color: "#f08a3c" },
-    { id: "purpaul-drank", name: "Purpaul Drank", style: "Imperial Cream Ale", notes: "With blackberry puree, mango and açaí", abv: "9.6", color: "#b592f0" },
-    { id: "resonance-in-the-funcleverse", name: "Resonance in the Funcleverse", style: "Brown Ale", notes: "With apple cider, cinnamon and nutmeg", abv: "9.7", color: "#ffab1f" },
-    { id: "road-to-funclerado", name: "The Road to Funclerado", style: "Golden Stout", notes: "With coffee, vanilla and cacao nibs", abv: "10.5", color: "#ecc567" },
-    { id: "scream-it", name: "Scream It", style: "Ice Cream Pastry Stout", notes: "", abv: "8.4", color: "#ff9dba" },
-    { id: "slave-to-the-check-ins", name: "Slave to the Check-ins", style: "Blonde Coffee Stout", notes: "With hazelnut", abv: "7.4", color: "#ff3f78" },
-    { id: "smooth-criminals", name: "Smooth Criminals", style: "", notes: "", abv: "", color: "#ff8a1f" },
-    { id: "the-beer-of-beers", name: "The Beer of Beers", style: "", notes: "Mind, body, spirit", abv: "", color: "#5cb4ee" },
-    { id: "the-light-at-the-end-of-the-night", name: "The Light at the End of the Night", style: "Imperial Stout", notes: "Blueberry edition", abv: "8.2", color: "#8db0f2" },
-    { id: "the-perfect-fathers-xoco", name: "The Perfect Father's Xoco", style: "Mexican Spice Pastry Stout", notes: "", abv: "8.1", color: "#ff7a3d" },
-    { id: "the-shmee", name: "The Shmee", style: "", notes: "", abv: "", color: "#8fdc3c" },
-    { id: "three-hos", name: "Three Hos", style: "Holiday Spice Milk Stout", notes: "", abv: "6", color: "#ff6b62" }
-  ];
 
   // ===================== HELPERS =====================
   const $ = (id) => document.getElementById(id);
@@ -339,13 +313,12 @@
       .replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
       .replace(/^(the|a|an) /, "");
   }
-  const POSTER_BY_KEY = new Map();
-  POSTERS.forEach((p) => { POSTER_BY_KEY.set(matchKey(p.name), p); POSTER_BY_KEY.set(matchKey(p.id), p); });
-
+  // Remembered on this device, or only until the next reload if the player blocks storage.
+  const memory = new Map();
   const store = {
-    get(key) { try { return JSON.parse(localStorage.getItem("fb." + key)); } catch (e) { return null; } },
-    set(key, val) { try { localStorage.setItem("fb." + key, JSON.stringify(val)); } catch (e) { /* storage blocked or full */ } },
-    del(key) { try { localStorage.removeItem("fb." + key); } catch (e) { /* storage blocked */ } }
+    get(key) { try { const text = localStorage.getItem("fb." + key); if (text !== null) return JSON.parse(text); } catch (e) { /* storage blocked */ } return memory.has(key) ? memory.get(key) : null; },
+    set(key, val) { memory.set(key, val); try { localStorage.setItem("fb." + key, JSON.stringify(val)); } catch (e) { /* storage blocked or full */ } },
+    del(key) { memory.delete(key); try { localStorage.removeItem("fb." + key); } catch (e) { /* storage blocked */ } }
   };
 
   async function request(url, options, timeoutMs) {
@@ -383,128 +356,69 @@
   }
 
   // ===================== TAP LIST =====================
-  function parseCSV(csv) {
-    const rows = [];
-    let row = [], field = "", quoted = false;
-    for (let i = 0; i < csv.length; i++) {
-      const ch = csv[i];
-      if (quoted) {
-        if (ch !== '"') field += ch;
-        else if (csv[i + 1] === '"') { field += '"'; i++; }
-        else quoted = false;
-      } else if (ch === '"') quoted = true;
-      else if (ch === ",") { row.push(field); field = ""; }
-      else if (ch === "\n" || ch === "\r") {
-        if (ch === "\r" && csv[i + 1] === "\n") i++;
-        row.push(field); rows.push(row); row = []; field = "";
-      } else field += ch;
-    }
-    if (field !== "" || row.length) { row.push(field); rows.push(row); }
-    return rows;
-  }
+  // Only files from this site's poster folder may be shown as label art.
+  const artPath = (value) => /^assets\/posters\/[\w\/-]+\.(webp|jpg)$/.test(value) ? value : "";
 
-  const HEADER_ALIASES = { beer: "name", "beer name": "name", "tap #": "tap", "tap number": "tap", type: "style", image: "label", "label url": "label", "abv %": "abv" };
-  const YES = ["true", "yes", "y", "1", "x"];
-
-  // Throws when the text is not a tap list, e.g. a Google error or sign-in page.
-  function readMenu(csv) {
-    if (/^\s*</.test(csv)) throw new Error("Google sent a web page instead of the tap list");
-    const rows = parseCSV(csv.replace(/^\ufeff/, ""));
-    const heads = (rows[0] || []).map((h) => {
-      const key = h.trim().toLowerCase();
-      return Object.prototype.hasOwnProperty.call(HEADER_ALIASES, key) ? HEADER_ALIASES[key] : key;
+  // Throws when the text is not a beer list.
+  function readBeers(text) {
+    const data = JSON.parse(text);
+    if (!data || !Array.isArray(data.beers)) throw new Error("the beer list is damaged");
+    const beers = data.beers.filter((raw) => raw && typeof raw === "object" && clean(raw.name, 80)).slice(0, 300).map((raw) => {
+      const abv = clean(raw.abv, 14).replace(/\s*(abv|%)\s*/gi, "");
+      const price = clean(raw.price, 14);
+      const art = artPath(raw.art);
+      return {
+        name: clean(raw.name, 80), style: clean(raw.style, 60), notes: clean(raw.notes, 160), brewery: clean(raw.brewery, 60),
+        tap: clean(raw.tap, 4), category: "",
+        abv: /^\d+(\.\d+)?$/.test(abv) ? Number(abv) + "%" : abv,
+        price: /^\d+(\.\d+)?$/.test(price) ? "$" + price : price,
+        color: /^#[0-9a-f]{6}$/i.test(raw.color) ? raw.color : "#ffb52e",
+        art, thumb: artPath(raw.thumb) || art, onTap: raw.onTap === true
+      };
     });
-    if (!heads.includes("name")) throw new Error("no 'name' column found");
-
-    const beers = [];
-    for (const cells of rows.slice(1)) {
-      const raw = new Map();
-      heads.forEach((h, i) => raw.set(h, cells[i] || ""));
-      const get = (key, max) => clean(raw.get(key), max);
-      const name = get("name", 80);
-      const active = get("active", 10).toLowerCase();
-      if (!name || (active !== "" && !YES.includes(active))) continue;
-
-      let abv = get("abv", 14).replace(/\s*abv\s*/i, "");
-      if (/^\d+(\.\d+)?%?$/.test(abv)) abv = Number(abv.replace("%", "")) + "%";
-      let price = get("price", 14);
-      if (/^\d+(\.\d+)?$/.test(price)) price = "$" + price;
-      let ibu = get("ibu", 14);
-      if (/^\d+(\.\d+)?$/.test(ibu)) ibu += " IBU";
-      const label = String(raw.get("label") || "").trim();
-
-      beers.push({
-        name, abv, price, ibu,
-        brewery: get("brewery", 60), style: get("style", 60), pour: get("pour", 20),
-        category: get("category", 40), tap: get("tap", 4),
-        featured: YES.includes(get("featured", 10).toLowerCase()),
-        label: /^https:\/\/\S+$/i.test(label) ? label : "",
-        poster: POSTER_BY_KEY.get(matchKey(raw.get("poster"))) || POSTER_BY_KEY.get(matchKey(name)) || null
-      });
-      if (beers.length >= 80) break;
-    }
     const tapNo = (b) => { const n = parseInt(b.tap, 10); return isNaN(n) ? 9999 : n; };
-    beers.sort((a, b) => a.category.localeCompare(b.category) || tapNo(a) - tapNo(b));
-    return beers;
+    beers.sort((a, b) => tapNo(a) - tapNo(b)); // beers without a tap number keep their order
+    return { beers, showComments: !(data.settings && data.settings.showComments === false) };
   }
 
-  let beers = [];
+  let beers = [];      // pouring now
+  let houseArt = [];   // every beer with label art
+  let showComments = true;
   let menuShown = "";
 
   async function loadMenu() {
-    let failure = "";
-    let gone = false;
     try {
-      const res = await request(CONFIG.sheetUrl + "&_=" + Date.now());
-      gone = res.status === 404 || res.status === 410;
-      if (!res.ok) throw new Error(gone ? "the Google Sheet has been deleted or unpublished" : "Google answered " + res.status);
-      const list = readMenu(res.body);
-      store.set("menu", { at: Date.now(), csv: res.body });
-      applyMenu(list);
-      setStatus("menu", "stMenu", list.length + (list.length === 1 ? " beer" : " beers") + " from the Google Sheet at " + clockTime(new Date()));
-      return;
+      const res = await request(CONFIG.beersFile + "?_=" + Date.now());
+      if (!res.ok) throw new Error("the site answered " + res.status);
+      const data = readBeers(res.body);
+      store.set("beers", res.body);
+      applyMenu(data);
+      setStatus("menu", "stMenu", beers.length ? beers.length + " on tap, checked at " + clockTime(new Date()) : "Nothing is marked as pouring, so the board shows house beers");
     } catch (e) {
-      failure = e.name === "AbortError" ? "Google took too long to answer" : e.message;
+      // Keep what is on screen. After a restart without internet, use the last good list.
+      const saved = menuShown ? null : store.get("beers");
+      if (saved) { try { applyMenu(readBeers(saved)); } catch (bad) { store.del("beers"); } }
+      setStatus("menu", "stMenu", "Could not update: " + (e.name === "AbortError" ? "the internet is too slow" : e.message) + ". Showing the last good list.", "Offline");
     }
-
-    const fromCache = () => {
-      const saved = store.get("menu");
-      if (!saved || Date.now() - saved.at > CONFIG.menuMaxStaleMs) return null;
-      return { list: readMenu(saved.csv), from: "the copy saved " + new Date(saved.at).toLocaleString() };
-    };
-    const fromBackup = async () => {
-      const res = await request(CONFIG.backupMenu);
-      const list = res.ok ? readMenu(res.body) : [];
-      return list.length ? { list, from: "menu.csv" } : null;
-    };
-    // A blip should keep the current menu. A deleted sheet means menu.csv is in charge.
-    let found = null;
-    for (const source of gone ? [fromBackup, fromCache] : [fromCache, fromBackup]) {
-      try { found = await source(); } catch (e) { found = null; }
-      if (found) break;
-    }
-    applyMenu(found ? found.list : []);
-    setStatus("menu", "stMenu", "Sheet problem: " + failure + ". Showing " + (found ? found.from : "house beers instead") + ".", "Tap list offline");
   }
 
-  function applyMenu(list) {
-    const key = JSON.stringify(list);
+  function applyMenu(data) {
+    const key = JSON.stringify(data);
     if (key === menuShown) return;
     menuShown = key;
-    beers = list;
+    beers = data.beers.filter((b) => b.onTap);
+    houseArt = data.beers.filter((b) => b.art);
+    if (showComments !== data.showComments) { showComments = data.showComments; loadCheckins().catch(console.error); }
     renderMenu();
     buildPlaylist();
   }
 
   function labelImage(beer) {
-    if (!beer.label && !beer.poster) return null;
+    if (!beer.thumb) return null;
     const img = el("img", "beer-label");
     img.alt = "";
-    img.onerror = () => {
-      if (beer.label && beer.poster && !img.dataset.retried) { img.dataset.retried = "1"; img.src = "assets/posters/thumb/" + beer.poster.id + ".webp"; }
-      else img.style.visibility = "hidden";
-    };
-    img.src = beer.label || "assets/posters/thumb/" + beer.poster.id + ".webp";
+    img.onerror = () => { img.style.visibility = "hidden"; };
+    img.src = beer.thumb;
     return img;
   }
 
@@ -519,7 +433,7 @@
     const sub = [beer.brewery, beer.style].filter(Boolean).join(", ");
     if (sub) main.appendChild(el("div", "beer-sub", sub));
     const rating = houseRating(beer.name);
-    const tags = [beer.featured ? "Featured" : "", rating ? "Rated " + rating + " here" : "", beer.ibu, beer.pour].filter(Boolean).join("  /  ");
+    const tags = rating ? "Rated " + rating + " here" : "";
     if (tags) main.appendChild(el("div", "beer-tags", tags));
     row.appendChild(main);
 
@@ -641,8 +555,8 @@
 
   // Posters of beers that are pouring now, or every house beer if none are.
   function buildPlaylist() {
-    const pouring = Array.from(new Set(beers.map((b) => b.poster).filter(Boolean)));
-    playlist = shuffled(pouring.length ? pouring : POSTERS);
+    const pouring = beers.filter((b) => b.art);
+    playlist = shuffled(pouring.length ? pouring : houseArt);
     playAt = -1;
     nextPoster();
   }
@@ -663,7 +577,7 @@
     };
     back.onerror = () => { if (turn === posterTurn) setTimeout(() => { if (turn === posterTurn) nextPoster(); }, 3000); };
     back.alt = poster.name + " label art";
-    back.src = "assets/posters/" + poster.id + ".webp";
+    back.src = poster.art;
   }
 
   function showPosterText(poster) {
@@ -676,13 +590,13 @@
       $("vaultName").className = "vault-name" + (poster.name.length > 22 ? " long" : "");
       $("vaultStyle").textContent = poster.style;
       $("vaultNotes").textContent = poster.notes;
-      $("vaultAbv").textContent = poster.abv ? Number(poster.abv) + "% ABV" : "";
+      $("vaultAbv").textContent = poster.abv ? poster.abv + " ABV" : "";
       const strip = $("strip");
       strip.textContent = "";
       for (let i = 0; i < Math.min(12, playlist.length); i++) {
         const img = el("img");
         img.alt = "";
-        img.src = "assets/posters/thumb/" + playlist[(playAt + i) % playlist.length].id + ".webp";
+        img.src = playlist[(playAt + i) % playlist.length].thumb;
         strip.appendChild(img);
       }
       body.classList.remove("swap");
@@ -709,7 +623,7 @@
       user: clean(parts[1], 32) || "Someone",
       beer: clean(parts[2], 80),
       rating: stars ? Number(stars[1]) : null,
-      comment: CONFIG.showComments ? clean(words.replace(/\([\d.]+\/5 Stars?\)\s*$/i, "").replace(/https?:\/\/\S+/gi, ""), 140) : "",
+      comment: showComments ? clean(words.replace(/\([\d.]+\/5 Stars?\)\s*$/i, "").replace(/https?:\/\/\S+/gi, ""), 140) : "",
       at: date.getTime()
     };
   }
@@ -813,31 +727,43 @@
   }
 
   // ===================== SPOTIFY =====================
-  // Read-only access. The login is kept on this device and renews itself.
-  const SPOTIFY_REDIRECT = location.origin + location.pathname;
+  // Read-only access. The owner signs in on a phone in manage.html, which encrypts the
+  // login so only this TV can open it: the private key is in the TV's address, after "#tv=".
+  // Once received, the login renews itself here. Spotify ends it after 180 days.
+  const TV_KEY = (location.hash.match(/^#tv=([\w-]{43})$/) || [])[1] || "";
+  const fromB64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-  function randomText(length) {
-    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-    return Array.from(crypto.getRandomValues(new Uint8Array(length)), (n) => letters[n % letters.length]).join("");
+  async function openLogin(file) {
+    const ec = { name: "ECDH", namedCurve: "P-256" };
+    const mine = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: file.pub.x, y: file.pub.y, d: TV_KEY }, ec, false, ["deriveKey"]);
+    const theirs = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: file.login.key.x, y: file.login.key.y }, ec, false, []);
+    const key = await crypto.subtle.deriveKey({ name: "ECDH", public: theirs }, mine, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const bytes = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(file.login.iv) }, key, fromB64(file.login.data));
+    return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  async function spotifyConnect() {
-    const verifier = randomText(64);
-    const state = randomText(24);
-    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-    const challenge = btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    store.set("spLogin", { verifier, state });
-    location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
-      response_type: "code", client_id: CONFIG.spotifyClientId, redirect_uri: SPOTIFY_REDIRECT, state,
-      scope: "user-read-currently-playing", code_challenge_method: "S256", code_challenge: challenge
-    });
+  // Picks up a login, or a disconnect, sent from the phone.
+  async function spotifySync() {
+    if (!TV_KEY) { if (!store.get("sp")) setStatus("spotify", "stSpotify", "Not set up on this TV"); return; }
+    const res = await request(CONFIG.spotifyFile + "?_=" + Date.now());
+    if (!res.ok) return;
+    const file = JSON.parse(res.body);
+    if (!file.login) { if (store.get("sp")) spotifyDisconnect(); store.del("spSeen"); return; }
+    if (store.get("spSeen") === file.login.at) return;
+    try {
+      const login = await openLogin(file);
+      store.set("sp", { access: "", refresh: login.refresh, until: 0 });
+      store.set("spSeen", file.login.at);
+      setStatus("spotify", "stSpotify", "Connecting");
+    } catch (e) {
+      setStatus("spotify", "stSpotify", "This TV has an old screen link. Copy the current one from the manage page.", "TV needs its new screen link");
+    }
   }
 
   function spotifyDisconnect(reason) {
     store.del("sp");
     showTrack(null);
-    $("btnSpotify").textContent = "Connect Spotify";
-    setStatus("spotify", "stSpotify", reason || "Not connected", reason ? "Spotify needs reconnecting" : "");
+    setStatus("spotify", "stSpotify", reason || "Not connected", reason ? "Reconnect Spotify on the manage page" : "");
   }
 
   async function spotifyToken(params) {
@@ -852,29 +778,16 @@
     return login;
   }
 
-  async function spotifyFinishLogin() {
-    const query = new URLSearchParams(location.search);
-    if (!query.has("code") && !query.has("error")) return;
-    const saved = store.get("spLogin");
-    store.del("spLogin");
-    history.replaceState(null, "", location.pathname); // keep the code out of the address bar
-    if (query.has("error") || !saved || saved.state !== query.get("state")) { spotifyDisconnect("Login was cancelled or did not match. Try again."); return; }
-    try {
-      await spotifyToken({ grant_type: "authorization_code", code: query.get("code"), redirect_uri: SPOTIFY_REDIRECT, code_verifier: saved.verifier });
-    } catch (e) { spotifyDisconnect(e.message + ". Try again."); }
-  }
-
   // Returns how long to wait before asking again.
   async function spotifyPoll() {
     let login = store.get("sp");
     if (!login || !login.refresh) return 5000;
-    $("btnSpotify").textContent = "Disconnect Spotify";
     if (Date.now() > login.until) {
       try { login = await spotifyToken({ grant_type: "refresh_token", refresh_token: login.refresh }); }
       catch (e) {
         const now = store.get("sp");
         if (now && now.refresh !== login.refresh) return 1000; // another tab already renewed it
-        if (e.status === 400 || e.status === 401) spotifyDisconnect("Spotify ended the login. Connect again.");
+        if (e.status === 400 || e.status === 401) spotifyDisconnect("Spotify ended the login. Connect again on the manage page.");
         return 30000;
       }
     }
@@ -919,8 +832,7 @@
   function closePanel() { $("panel").hidden = true; }
 
   $("btnClose").onclick = closePanel;
-  $("btnRefresh").onclick = () => { loadMenu(); loadCheckins(); };
-  $("btnSpotify").onclick = () => { if (store.get("sp")) spotifyDisconnect(); else spotifyConnect(); };
+  $("btnRefresh").onclick = () => { loadMenu(); loadCheckins(); spotifySync().catch(console.error); };
   $("board").addEventListener("click", openPanel);
   document.addEventListener("keydown", (e) => {
     const buttons = Array.from($("panel").querySelectorAll("button"));
@@ -964,7 +876,8 @@
     setInterval(nextPoster, CONFIG.posterMs);
     loop(loadCheckins, CONFIG.feedEveryMs);
     loop(checkForUpdate, CONFIG.updateCheckMs);
-    spotifyFinishLogin().then(() => loop(spotifyPoll, 20000));
+    loop(spotifySync, CONFIG.menuEveryMs);
+    loop(spotifyPoll, 20000);
 
     // Wait for the first answer so the screen does not flash the wrong layout.
     await Promise.race([loop(loadMenu, CONFIG.menuEveryMs), new Promise((done) => setTimeout(done, 6000))]);

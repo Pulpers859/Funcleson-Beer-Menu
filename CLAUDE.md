@@ -2,9 +2,11 @@
 
 ## Project
 - Digital beer menu board for Funcleson Funkatorium
-- Single-page HTML app (`index.html`) with inline CSS/JS
-- Fetches the beer list from a published Google Sheet CSV (`CONFIG.sheetUrl` in `index.html`). As of 2026-12-23 that sheet is deleted (HTTP 410) and needs replacing
-- If the sheet fails: saved copy (up to 24 h), then `menu.csv`, then the house beer posters. A deleted sheet puts `menu.csv` first
+- Three self-contained pages with inline CSS/JS and no build step: `index.html` (the TV), `manage.html` (the owner's phone), `posters.html` (label slideshow)
+- `beers.json` is the only source for beers, label art and settings. `manage.html` edits it by committing to `main` through the GitHub API, with a key kept on the phone
+- So `main` changes without anyone pushing from this PC: always pull first, and never hand-edit `beers.json` from an old copy
+- If `beers.json` cannot be loaded the TV keeps its last good list. If nothing is pouring it shows the house beers
+- Spotify: the owner signs in on `manage.html`, which encrypts the login into `spotify.json` for the TV. The TV's private key is only in its address after `#tv=`. One TV per login, because Spotify replaces the token on each renewal
 - Displayed on TV/monitor via Yodeck
 
 ## Repo
@@ -24,8 +26,8 @@
 - Do not leave code changes only in the local working tree when the intended outcome is for the repo to stay current across machines.
 - Fix root causes, not surface symptoms
 - Large media files (.afdesign, .png posters, PDFs) live in the directory but are NOT tracked in git
-- Never use `innerHTML` in index.html: beer names and check-ins are untrusted text. New outside services must also be added to the Content-Security-Policy tag
-- The app is one self-contained HTML file — preserve that architecture unless there's a strong reason to split
+- Never use `innerHTML` in any page: beer names and check-ins are untrusted text. New outside services must also be added to the Content-Security-Policy tag
+- Each page is one self-contained HTML file — preserve that architecture unless there's a strong reason to split
 - Display target is a TV via Yodeck — test for that viewport
 - If the user references prior work from another AI agent, another machine, another terminal, or another conversation, do not assume the visible diff or latest local commit tells the whole story.
 - Before making new edits, rebases, resets, merges, or sync claims in that situation, perform an external-agent reconciliation pass.
@@ -37,10 +39,12 @@
   - Do not say the repo is fully assessed or in sync until this reconciliation step is complete whenever outside-agent work is part of the context.
 
 ## Structure
-- `menu.csv` — backup tap list, same columns as the sheet; header only until filled in
-- `assets/posters/` — TV-sized label art (`thumb/` for menu rows, `full/` at 1080x1920 for `posters.html`); the matching facts live in `POSTERS` in index.html
+- `beers.json` — every beer: details, art paths, and `onTap`
+- `spotify.json` — created by `manage.html`: public key and encrypted login
+- `manage.html` — the owner page. It holds a key that can write to this repo, so keep its Content-Security-Policy tight and load no outside scripts
+- `assets/posters/` — TV-sized label art (`thumb/` for menu rows, `full/` at 1080x1920 for `posters.html`, `up/` for photos added from the phone)
 - `index.html` — the live app (self-contained HTML/CSS/JS)
-- `posters.html` — full-screen label slideshow for a second screen (self-contained). Add a label by saving `assets/posters/full/<name>.webp` and listing it in `LABELS`
+- `posters.html` — full-screen label slideshow for a second screen, reads `beers.json`
 - `assets/qr/Funcleson-Funkatorium-QR-Code.PNG` — QR code used by the app (referenced in index.html)
 - `prototypes/` — style experiments (jukebox variants, untappd ticker)
 - `support/` — non-runtime project material

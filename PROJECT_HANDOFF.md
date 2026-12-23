@@ -5,7 +5,7 @@
 - Project type: `web app (single-page HTML beer menu board)`
 - Source-of-truth repo path: `C:\Dev\Funcleson Video Board`
 - Stale/old copies to ignore: none
-- Primary target for normal work: `index.html` (the beer menu board)
+- Primary target for normal work: `index.html` (the TV) and `manage.html` (the owner page)
 - GitHub remote: `https://github.com/Pulpers859/Funcleson-Beer-Menu.git`
 
 ## Repo State
@@ -16,11 +16,11 @@
 
 ## Architecture / Product Notes
 - Main product purpose: Digital beer menu board for Funcleson Funkatorium, displayed on a TV/monitor via Yodeck
-- Key files: `index.html` (the entire app — HTML/CSS/JS in one file)
+- Key files: `index.html` (the TV), `manage.html` (owner page), `beers.json` (all beer data), `posters.html` (label slideshow)
 - Runtime asset: `assets/qr/Funcleson-Funkatorium-QR-Code.PNG`
-- Data source: Google Sheets CSV, with fallbacks (see `CLAUDE.md`). Columns: tap, name, brewery, style, abv, ibu, price, pour, category, active, featured, label (https image link, optional), poster (optional, a name from `POSTERS`)
+- Data source: `beers.json` in this repo, edited from a phone with `manage.html` (see `CLAUDE.md`). The old Google Sheet is gone
 - Check-ins: Untappd venue RSS through rss2json, then allorigins as backup
-- Spotify: login is on the board itself (press Enter or click, then Connect Spotify). The page URL must be listed as a Redirect URI in the Spotify developer dashboard
+- Spotify: connected from `manage.html`, whose exact URL must be a Redirect URI in the Spotify developer dashboard. Spotify ends each login after 180 days
 - Owner panel: Enter/OK on a remote, a click, or `?setup` in the URL shows the health of each data source
 - The board reloads itself within about 15 minutes of a push
 - Features: paged tap list with label art, poster showcase, Untappd check-ins and house ratings, Spotify now playing, QR code, landscape and portrait layouts
@@ -74,8 +74,8 @@ Stable branch: main
 Working branch: main
 
 Important:
-- The entire app is a single index.html file with inline CSS/JS.
-- It fetches beer data from a Google Sheets CSV at runtime.
+- Each page is a single HTML file with inline CSS/JS. Beer data is in `beers.json`.
+- `manage.html` commits to `main` from the owner's phone, so always pull before editing.
 - The display target is a TV/monitor via Yodeck — optimize for that viewport.
 - Runtime QR image now lives under `assets/qr/`.
 - Large media files (beer posters, PDFs) live under `support/` and are NOT tracked in git.

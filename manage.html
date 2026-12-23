@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Manage the Funcleson board</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#1a0f1c" />
+  <!-- This page holds the key that can edit the board, so it may only talk to GitHub, Spotify's login and this site. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob:; connect-src 'self' https://api.github.com https://accounts.spotify.com; base-uri 'none'; form-action 'none'" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Shrikhand&display=swap" rel="stylesheet" />
+  <style>
+    :root { --plum: #1a0f1c; --deep: #120a14; --card: #281a2b; --line: #4a3450; --cream: #fff3df; --soft: #d9c6cf; --gold: #ffb52e; --bad: #ff9c8a; --good: #a5dc7a; }
+    * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
+    html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+    body { background: var(--plum); color: var(--cream); font: 500 1.125rem/1.45 "Barlow Semi Condensed", "Roboto Condensed", system-ui, sans-serif; padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+    .wrap { max-width: 38rem; margin: 0 auto; padding: 0 1rem; }
+    header { padding: 1.25rem 0 1rem; }
+    h1 { font: 400 1.75rem/1.1 "Shrikhand", Georgia, serif; color: var(--gold); }
+    h2 { font-size: 1.375rem; line-height: 1.2; font-weight: 700; }
+    h3 { font-size: 1.125rem; font-weight: 700; }
+    p { color: var(--soft); text-wrap: pretty; }
+    a { color: var(--gold); }
+    strong { color: var(--cream); font-weight: 700; }
+
+    .tabs { display: flex; gap: 0.5rem; margin: 0 0 1.5rem; }
+    .tabs button { flex: 1; min-height: 3rem; background: none; border: 0; border-bottom: 3px solid var(--line); color: var(--soft); }
+    .tabs button[aria-selected="true"] { color: var(--cream); border-color: var(--gold); }
+
+    button, .btn { font: inherit; font-weight: 700; min-height: 3rem; padding: 0.5rem 1.125rem; border-radius: 0.5rem; border: 2px solid var(--line); background: transparent; color: var(--cream); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; }
+    .main { background: var(--gold); border-color: var(--gold); color: var(--deep); }
+    .wide { width: 100%; }
+    .plain { border-color: transparent; text-decoration: underline; }
+    .danger { color: var(--bad); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    :focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+
+    .card { background: var(--card); border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1.5rem; display: grid; gap: 0.875rem; }
+    .steps { list-style: none; padding: 0; counter-reset: s; display: grid; gap: 1.5rem; }
+    .steps > li { counter-increment: s; display: grid; gap: 0.75rem; padding-left: 2.75rem; position: relative; }
+    .steps > li::before { content: counter(s); position: absolute; left: 0; top: -0.125rem; width: 1.875rem; height: 1.875rem; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold); display: grid; place-items: center; font-weight: 700; line-height: 1; }
+    .steps > li.done::before { content: "✓"; background: var(--gold); color: var(--deep); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+    .row > * { flex: 1 1 auto; }
+    .copy { font-size: 1rem; background: var(--deep); border-radius: 0.5rem; padding: 0.75rem; overflow-wrap: anywhere; user-select: all; color: var(--cream); }
+
+    .group { margin-bottom: 2rem; }
+    .group > h2 { margin-bottom: 0.25rem; }
+    .beers { list-style: none; padding: 0; }
+    .beers li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+    .beer { flex: 1; min-width: 0; border: 0; border-radius: 0; padding: 0.625rem 0; justify-content: flex-start; gap: 0.875rem; text-align: left; font-weight: 500; }
+    .beer img, .noart { flex: none; width: 3rem; height: 4rem; border-radius: 0.375rem; object-fit: cover; background: var(--deep); }
+    .noart { border: 2px dashed var(--line); }
+    .beer b { display: block; font-size: 1.1875rem; line-height: 1.2; overflow-wrap: anywhere; }
+    .beer small { display: block; font-size: 1rem; color: var(--soft); }
+    .switch { appearance: none; -webkit-appearance: none; flex: none; width: 3.75rem; height: 2.125rem; margin: 0.5rem 0 0.5rem 0.75rem; border-radius: 2rem; background: var(--line); position: relative; cursor: pointer; }
+    .switch::after { content: ""; position: absolute; left: 0.25rem; top: 0.25rem; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--cream); transition: transform 0.15s; }
+    .switch:checked { background: var(--gold); }
+    .switch:checked::after { transform: translateX(1.625rem); background: var(--deep); }
+    .switch:disabled { opacity: 0.5; }
+    .line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 600; }
+
+    dialog { width: min(38rem, 100%); max-width: none; max-height: none; height: 100%; margin: 0 auto; border: 0; padding: 0; background: var(--plum); color: var(--cream); }
+    dialog::backdrop { background: var(--deep); }
+    dialog form { display: grid; gap: 1.125rem; padding: 1.25rem 1rem calc(2rem + env(safe-area-inset-bottom)); }
+    label.field { display: grid; gap: 0.375rem; font-weight: 600; }
+    input[type="text"], input[type="password"], textarea { width: 100%; font: inherit; font-weight: 500; color: var(--cream); background: var(--deep); border: 2px solid var(--line); border-radius: 0.5rem; padding: 0.625rem 0.75rem; min-height: 3rem; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; }
+    .photo { display: flex; gap: 1rem; align-items: center; }
+    .photo img, .photo .noart { width: 5.625rem; height: 10rem; border-radius: 0.375rem; object-fit: cover; }
+    .vh { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+    .photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .photo input:focus-visible + .btn { outline: 3px solid var(--cream); outline-offset: 2px; }
+    summary { min-height: 3rem; display: flex; align-items: center; font-weight: 700; color: var(--gold); cursor: pointer; }
+    summary::before { content: "+"; width: 1.25rem; }
+    details[open] > summary::before { content: "−"; }
+    details > div { display: grid; gap: 1.125rem; padding-top: 0.5rem; }
+    .err { color: var(--bad); font-weight: 600; }
+
+    .status { position: fixed; left: 0; right: 0; bottom: 0; background: var(--deep); border-top: 1px solid var(--line); padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); }
+    .status div { max-width: 36rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.5rem; font-weight: 600; }
+    .status.good span { color: var(--good); }
+    .status.bad span { color: var(--bad); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><h1>Funcleson board</h1></header>
+
+    <section class="card" id="setup" hidden>
+      <h2>Connect this phone</h2>
+      <p>GitHub stores the menu, and a key lets this phone change it. A key lasts about a year.</p>
+      <p id="kept" hidden><strong>Your changes are kept.</strong> Connect again and they will be here.</p>
+      <ol class="steps">
+        <li>
+          <h3>Open GitHub's key page</h3>
+          <p>The name and permission are already filled in. Sign in if it asks.</p>
+          <a class="btn main" id="keyLink" target="_blank" rel="noopener noreferrer">Open GitHub</a>
+        </li>
+        <li>
+          <h3>Pick the board, then make the key</h3>
+          <p>Under <strong>Repository access</strong>, choose <strong>Only select repositories</strong> and tick <strong id="repoName"></strong>. Then press <strong>Generate token</strong> at the bottom and copy the key.</p>
+        </li>
+        <li>
+          <h3>Paste the key here</h3>
+          <form id="keyForm" class="steps" style="gap:0.75rem">
+            <input type="text" name="username" autocomplete="username" value="Funcleson board" class="vh" tabindex="-1" aria-hidden="true" />
+            <input type="password" id="keyInput" autocomplete="current-password" aria-label="GitHub key" placeholder="github_pat_…" />
+            <p class="err" id="keyErr" role="alert" hidden></p>
+            <button class="main" id="keyBtn">Connect</button>
+          </form>
+          <p>If your phone offers to save it as a password, say yes. If this page ever asks again, tap the box and pick it.</p>
+        </li>
+      </ol>
+      <p>For someone else's phone, make a second key on yours and send it to them privately.</p>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabBeers" aria-controls="viewBeers" aria-selected="true">Beers</button>
+      <button role="tab" id="tabTv" aria-controls="viewTv" aria-selected="false">Spotify and TV</button>
+    </div>
+
+    <main>
+      <div id="viewBeers" role="tabpanel" aria-labelledby="tabBeers">
+        <div class="card" id="spNotice" hidden><p><strong id="spNoticeText"></strong></p><button class="main" id="spNoticeBtn">Reconnect Spotify</button></div>
+        <button class="main wide" id="addBeer" style="margin-bottom:1.75rem" hidden>Add a beer</button>
+        <section class="group">
+          <h2>Pouring now</h2>
+          <p id="onNote">Loading your beers…</p>
+          <ul class="beers" id="onList"></ul>
+        </section>
+        <section class="group">
+          <h2>Not pouring</h2>
+          <p id="offNote">Switch a beer on to put it on the TV.</p>
+          <ul class="beers" id="offList"></ul>
+        </section>
+      </div>
+
+      <div id="viewTv" role="tabpanel" aria-labelledby="tabTv" hidden>
+        <p id="tvLocked" class="card">Connect this phone above first.</p>
+        <div id="tvOpen">
+          <section class="card">
+            <h2>Your TV</h2>
+            <p id="tvText"></p>
+            <div class="copy" id="tvLink" hidden></div>
+            <div class="row"><button class="main" id="tvMake">Make the TV address</button><button class="main" id="tvCopy" hidden>Copy TV address</button><button id="tvShare" hidden>Send to my computer</button></div>
+            <p id="tvPrivate" hidden>Keep this address to yourself. It lets the TV show your Spotify songs.</p>
+          </section>
+          <section class="card" id="spOn" hidden>
+            <h2 id="spOnTitle"></h2>
+            <p id="spOnText"></p>
+            <div class="row"><button id="spAgain">Reconnect</button><button class="danger" id="spOff">Disconnect</button></div>
+          </section>
+          <section class="card" id="spSteps">
+            <h2>Show what's playing on Spotify</h2>
+            <p id="spNeedsTv">Make the TV address above and put it in Yodeck first.</p>
+            <ol class="steps">
+              <li id="s2">
+                <h3>Allow this page in Spotify (one time)</h3>
+                <p>Copy this address, then open Spotify's <strong>developer</strong> page, not the music app. Choose <strong>Settings</strong>, then <strong>Edit</strong>. Paste it under <strong>Redirect URIs</strong>, then press <strong>Add</strong> and <strong>Save</strong>.</p>
+                <div class="copy" id="spUri"></div>
+                <div class="row"><button id="uriCopy">Copy Spotify address</button><a class="btn" id="spDash" target="_blank" rel="noopener noreferrer">Open Spotify's developer page</a><button class="plain" id="s2Done">Done, it's saved</button></div>
+              </li>
+              <li id="s3">
+                <h3>Connect</h3>
+                <p id="s3Text">Spotify asks you to agree, then brings you back here.</p>
+                <button class="main" id="spConnect">Connect Spotify</button>
+              </li>
+            </ol>
+          </section>
+          <section class="card">
+            <h2>TV options</h2>
+            <label class="line">Show what guests write on Untappd<input type="checkbox" class="switch" id="optComments" /></label>
+            <p>Off keeps their names, beers and ratings but hides their comments.</p>
+          </section>
+          <p><button class="plain danger" id="forget">Disconnect this phone</button></p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="status" id="status" role="status" hidden><div><span id="statusText"></span><button id="retry" hidden>Try again</button></div></div>
+
+  <dialog id="editor" aria-labelledby="edTitle">
+    <form id="edForm" novalidate>
+      <h2 id="edTitle"></h2>
+      <div class="photo">
+        <img id="edArt" alt="Label art" hidden /><div class="noart" id="edNoArt"></div>
+        <label><input type="file" id="edFile" accept="image/jpeg,image/png,image/webp" /><span class="btn" id="edFileText"></span></label>
+      </div>
+      <label class="field">Beer name<input type="text" id="edName" maxlength="80" autocomplete="off" /></label>
+      <div class="two">
+        <label class="field">Style<input type="text" id="edStyle" maxlength="60" autocomplete="off" placeholder="Milk Stout" /></label>
+        <label class="field">ABV %<input type="text" id="edAbv" maxlength="6" inputmode="decimal" autocomplete="off" placeholder="6.5" /></label>
+      </div>
+      <label class="line">Pouring now<input type="checkbox" class="switch" id="edOn" /></label>
+      <details id="edMore">
+        <summary>More details</summary>
+        <div>
+          <label class="field">What's in it<input type="text" id="edNotes" maxlength="160" autocomplete="off" placeholder="With toasted coconut chips" /></label>
+          <label class="field">Brewery, if it isn't yours<input type="text" id="edBrewery" maxlength="60" autocomplete="off" /></label>
+          <div class="two">
+            <label class="field">Tap number<input type="text" id="edTap" maxlength="4" inputmode="numeric" autocomplete="off" /></label>
+            <label class="field">Price<input type="text" id="edPrice" maxlength="14" autocomplete="off" /></label>
+          </div>
+        </div>
+      </details>
+      <p class="err" id="edErr" role="alert" hidden></p>
+      <button class="main wide" id="edSave">Save</button>
+      <button type="button" class="wide" id="edCancel">Cancel</button>
+      <button type="button" class="plain danger" id="edDelete">Delete this beer</button>
+    </form>
+  </dialog>
+
+  <script>
+  "use strict";
+
+  const OWNER = "Pulpers859";
+  const REPO = "Funcleson-Beer-Menu";
+  const BRANCH = "main";
+  const API = "https://api.github.com";
+  const SPOTIFY = "https://accounts.spotify.com";
+  const SPOTIFY_CLIENT = "2d65a25b08094613b3a685c6f9a513f2"; // public ID, not a secret
+  const SPOTIFY_DAYS = 180; // Spotify ends every login after this long
+  const PAGE = location.origin + location.pathname;
+  const BOARD = PAGE.replace(/[^/]*$/, "");
+
+  const $ = (id) => document.getElementById(id);
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const store = {
+    get(key) { try { return JSON.parse(localStorage.getItem("fm." + key)); } catch (e) { return null; } },
+    set(key, val) { try { localStorage.setItem("fm." + key, JSON.stringify(val)); } catch (e) { /* storage blocked */ } },
+    del(key) { try { localStorage.removeItem("fm." + key); } catch (e) { /* storage blocked */ } }
+  };
+
+  // Text is always set with textContent, never innerHTML.
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  let key = store.get("key") || "";
+  let data = null;             // beers.json as last seen
+  let spotify = null;          // spotify.json as last seen
+  const flips = new Map(store.get("flips") || []); // switches not saved yet: beer id -> pouring
+  const keepFlips = () => store.set("flips", Array.from(flips));
+  const local = new Map();     // pictures added in this visit, shown until the public site has them
+
+  // ===================== GITHUB =====================
+  class SaveError extends Error { constructor(message, status) { super(message); this.status = status; } }
+
+  async function github(path, body, method) {
+    let res;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    try {
+      res = await fetch(API + "/repos/" + OWNER + "/" + REPO + path, {
+        method: method || (body ? "POST" : "GET"), cache: "no-store", signal: ctrl.signal,
+        headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      throw new SaveError("No internet connection.", 0);
+    } finally { clearTimeout(timer); }
+    if (res.status === 401) throw new SaveError("Your key has expired or was removed. Make a new one to carry on.", 401);
+    if (res.status === 403 || res.status === 404) throw new SaveError("This key can't change the board. When making it, tick " + REPO + " under Only select repositories.", res.status);
+    throw new SaveError("GitHub had a problem (" + res.status + ").", res.status);
+  }
+
+  async function readFile(path, ref) {
+    try {
+      const file = await github("/contents/" + path + "?ref=" + ref);
+      return new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+    } catch (e) {
+      if (e.status === 404) return null;
+      throw e;
+    }
+  }
+
+  // Saves everything as one change on top of the newest version. If someone else
+  // saved in between, GitHub refuses and the change is applied again to theirs.
+  let line = Promise.resolve();
+  function publish(message, change) {
+    const job = line.then(async () => {
+      for (let attempt = 1; ; attempt++) {
+        const head = (await github("/git/ref/heads/" + BRANCH)).object.sha;
+        const base = (await github("/git/commits/" + head)).tree.sha;
+        const files = await change((path) => readFile(path, head));
+        const tree = Object.entries(files).map(([path, value]) =>
+          Object.assign({ path, mode: "100644", type: "blob" }, typeof value === "string" ? { content: value } : { sha: value && value.sha }));
+        const made = await github("/git/trees", { base_tree: base, tree });
+        const commit = await github("/git/commits", { message, tree: made.sha, parents: [head] });
+        try {
+          await github("/git/refs/heads/" + BRANCH, { sha: commit.sha, force: false }, "PATCH");
+          return;
+        } catch (e) {
+          if ((e.status !== 409 && e.status !== 422) || attempt === 4) throw e;
+          await wait(400 * attempt);
+        }
+      }
+    });
+    line = job.catch(() => {});
+    return job;
+  }
+
+  function parseBeers(text) {
+    const found = JSON.parse(text);
+    if (!found || !Array.isArray(found.beers)) throw new SaveError("The beer list on GitHub is damaged, so nothing was changed.");
+    found.settings = found.settings || {};
+    return found;
+  }
+
+  // `edit` changes the newest list in place and may return extra files to save or remove.
+  async function saveBeers(message, edit) {
+    let result;
+    await publish(message, async (read) => {
+      const text = await read("beers.json");
+      if (text === null) throw new SaveError("The beer list is missing on GitHub.");
+      result = parseBeers(text);
+      const extra = edit(result) || {};
+      result.rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      return Object.assign({ "beers.json": JSON.stringify(result, null, 1) + "\n" }, extra);
+    });
+    data = result;
+    if (!flips.size) render(); // while switches wait, rows stay put under your thumb
+    watchLive(result.rev);
+  }
+
+  // ===================== STATUS BAR =====================
+  let retryJob = null;
+  let busy = 0;
+  function status(text, kind, retry) {
+    $("status").hidden = !text;
+    $("status").className = "status " + (kind || "");
+    $("statusText").textContent = text;
+    retryJob = retry || null;
+    $("retry").hidden = !retry;
+  }
+  $("retry").onclick = () => { const job = retryJob; if (job) job(); };
+
+  // Waits until the public site has the new version, so "live" is a fact and not a guess.
+  let watching = "";
+  async function watchLive(rev) {
+    watching = rev;
+    status("Saved. Sending it to the TV…");
+    for (let i = 0; i < 60 && watching === rev; i++) {
+      await wait(i ? 6000 : 3000);
+      try {
+        const res = await fetch("beers.json?_=" + Date.now(), { cache: "no-store" });
+        if ((await res.json()).rev === rev) { if (watching === rev && !flips.size && !busy) status("Published. Your TV shows it within a minute.", "good"); return; }
+      } catch (e) { /* try again */ }
+    }
+    if (watching === rev) status("Saved, but it's taking longer than usual to reach the TV.");
+  }
+
+  async function working(text, job) {
+    watching = "";
+    busy++;
+    status(text);
+    try { return await job(); } finally { busy--; }
+  }
+
+  function failed(e, retry) {
+    status(e.message, "bad", retry);
+    if (e.status === 401) { status(""); disconnect(e.message); } // the message shows beside the key box
+  }
+
+  window.addEventListener("beforeunload", (e) => { if (flips.size || busy) e.preventDefault(); });
+
+  // ===================== BEER LIST =====================
+  const pouring = (beer) => flips.has(beer.id) ? flips.get(beer.id) : beer.onTap === true;
+  const tapNo = (beer) => { const n = parseInt(beer.tap, 10); return isNaN(n) ? 9999 : n; };
+
+  function render() {
+    $("setup").hidden = Boolean(key);
+    $("addBeer").hidden = !key || !data;
+    $("kept").hidden = !(flips.size || store.get("draft"));
+    $("tvLocked").hidden = Boolean(key);
+    $("tvOpen").hidden = !key;
+    if (!data) return;
+    const focused = document.activeElement && document.activeElement.dataset.id;
+    const on = data.beers.filter(pouring).sort((a, b) => tapNo(a) - tapNo(b));
+    const off = data.beers.filter((b) => !pouring(b)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    $("onNote").textContent = on.length ? "" : "Nothing yet, so the TV is showing all your house beers.";
+    $("offNote").hidden = !key || !off.length;
+    for (const [list, beers] of [[$("onList"), on], [$("offList"), off]]) {
+      list.textContent = "";
+      for (const beer of beers) list.appendChild(beerItem(beer));
+    }
+    if (focused) { const again = Array.from(document.querySelectorAll(".switch[data-id]")).find((f) => f.dataset.id === focused); if (again) again.focus({ preventScroll: true }); }
+    $("optComments").checked = data.settings.showComments !== false;
+    renderTv();
+  }
+
+  function beerItem(beer) {
+    const item = el("li");
+    const open = el("button", "beer");
+    if (beer.thumb) { const img = el("img"); img.alt = ""; img.loading = "lazy"; img.src = local.get(beer.thumb) || beer.thumb; img.onerror = () => { img.style.visibility = "hidden"; }; open.appendChild(img); }
+    else open.appendChild(el("span", "noart"));
+    const text = el("span");
+    text.appendChild(el("b", "", beer.name));
+    const facts = [beer.tap ? "Tap " + beer.tap : "", beer.brewery, beer.style, beer.abv ? beer.abv + "%" : ""].filter(Boolean).join(", ");
+    if (facts) text.appendChild(el("small", "", facts));
+    open.appendChild(text);
+    open.disabled = !key;
+    open.style.opacity = 1;
+    open.setAttribute("aria-label", "Edit " + beer.name);
+    open.onclick = () => edit(beer);
+    item.appendChild(open);
+    if (key) {
+      const flip = el("input", "switch");
+      flip.type = "checkbox";
+      flip.dataset.id = beer.id;
+      flip.checked = pouring(beer);
+      flip.setAttribute("aria-label", beer.name + " is pouring");
+      flip.onchange = () => {
+        flips.set(beer.id, flip.checked);
+        keepFlips();
+        status("Saving, keep this open…");
+        clearTimeout(flipTimer);
+        flipTimer = setTimeout(saveFlips, 1500); // lets you flip several in one go
+      };
+      item.appendChild(flip);
+    }
+    return item;
+  }
+
+  let flipTimer = null;
+  async function saveFlips() {
+    clearTimeout(flipTimer);
+    if (!flips.size) return;
+    const batch = new Map(flips);
+    try {
+      await working("Saving, keep this open…", () => saveBeers("Update what's pouring", (list) => {
+        for (const beer of list.beers) if (batch.has(beer.id)) beer.onTap = batch.get(beer.id);
+      }));
+      for (const [id, on] of batch) if (flips.get(id) === on) flips.delete(id);
+      keepFlips();
+      if (!flips.size) render();
+    } catch (e) { failed(new SaveError("Not saved. " + e.message, e.status), saveFlips); }
+  }
+  // Coming back to the page: finish anything unsaved, otherwise fetch what other phones changed.
+  document.addEventListener("visibilitychange", async () => {
+    if (!key || !data || busy) return;
+    if (flips.size) return saveFlips();
+    if (document.hidden || $("editor").open) return;
+    try { await load(); if (!flips.size && !$("editor").open) render(); }
+    catch (e) { if (e.status === 401) failed(e); }
+  });
+
+  // ===================== ADD OR EDIT A BEER =====================
+  let editing = null;      // the beer being edited, or null for a new one
+  let newArt = null;       // { art, thumb, color } prepared from the chosen photo
+  let preview = "";
+
+  const FIELDS = [["edName", "name"], ["edStyle", "style"], ["edAbv", "abv"], ["edNotes", "notes"], ["edBrewery", "brewery"], ["edTap", "tap"], ["edPrice", "price"]];
+  let parked = false;      // the editor was closed by an expired key and should come back as it was
+
+  function edit(beer) {
+    parked = false;
+    editing = beer;
+    newArt = null;
+    $("edTitle").textContent = beer ? "Edit beer" : "Add a beer";
+    for (const [id, field] of FIELDS) $(id).value = beer ? beer[field] || "" : "";
+    $("edOn").checked = beer ? pouring(beer) : true;
+    $("edMore").open = Boolean(beer && (beer.notes || beer.brewery || beer.tap || beer.price));
+    $("edDelete").hidden = !beer;
+    $("edErr").hidden = true;
+    $("edFile").value = "";
+    showArt(beer && beer.art);
+    $("editor").showModal();
+    $("editor").scrollTop = 0;
+  }
+
+  // What is typed survives a closed tab or an expired key.
+  $("edForm").addEventListener("input", () => {
+    store.set("draft", { id: editing ? editing.id : "", on: $("edOn").checked, photo: Boolean($("edFile").files.length), text: FIELDS.map(([id]) => $(id).value) });
+  });
+  function resumeWork() {
+    if (parked) { parked = false; $("editor").showModal(); }
+    else {
+      const draft = store.get("draft");
+      const beer = draft && draft.id ? data.beers.find((b) => b.id === draft.id) : null;
+      if (draft && (beer || !draft.id)) {
+        edit(beer);
+        FIELDS.forEach(([id], i) => { $(id).value = draft.text[i] || ""; });
+        $("edOn").checked = draft.on;
+        $("edMore").open = draft.text.slice(3).some(Boolean);
+        if (draft.photo) edError("Your text is back. Please pick the photo again.");
+      } else store.del("draft");
+    }
+    if (flips.size) saveFlips();
+  }
+  $("editor").addEventListener("close", () => { if (!parked) store.del("draft"); });
+
+  function showArt(src) {
+    $("edArt").hidden = !src;
+    $("edNoArt").hidden = Boolean(src);
+    if (src) $("edArt").src = local.get(src) || src;
+    $("edFileText").textContent = src ? "Change label art" : "Add label art";
+  }
+
+  function edError(text, focus) {
+    $("edErr").textContent = text;
+    $("edErr").hidden = !text;
+    if (text) $("edErr").scrollIntoView({ block: "center" });
+    if (focus) focus.focus();
+  }
+
+  const toJpeg = (canvas) => new Promise((done, fail) => canvas.toBlob((blob) => blob ? done(blob) : fail(new Error("no image")), "image/jpeg", 0.86));
+
+  // Makes the TV poster (9:16) and the small menu picture from any photo.
+  async function prepareArt(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = url; });
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) throw new Error("empty image");
+      const draw = (width, height, fit) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = width; canvas.height = height;
+        const pen = canvas.getContext("2d");
+        pen.imageSmoothingQuality = "high";
+        const place = (scale) => pen.drawImage(img, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
+        const cover = Math.max(width / w, height / h);
+        const contain = Math.min(width / w, height / h);
+        pen.fillStyle = "#120a14";
+        pen.fillRect(0, 0, width, height);
+        if (fit === "cover" || cover / contain < 1.12) place(cover);
+        else {
+          // Wrong shape for a poster: keep the whole label and fill the rest with a soft, dark copy of it.
+          const tiny = document.createElement("canvas");
+          tiny.width = 9; tiny.height = 16;
+          const s = Math.max(9 / w, 16 / h);
+          tiny.getContext("2d").drawImage(img, (9 - w * s) / 2, (16 - h * s) / 2, w * s, h * s);
+          pen.drawImage(tiny, 0, 0, width, height);
+          pen.fillStyle = "rgba(18,10,20,0.45)";
+          pen.fillRect(0, 0, width, height);
+          place(contain);
+        }
+        return canvas;
+      };
+      const thumb = draw(240, 320, "cover");
+      return { art: await toJpeg(draw(1080, 1920)), thumb: await toJpeg(thumb), color: accentOf(thumb) };
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  // The liveliest colour in the label, lightened enough to read on the dark board.
+  function accentOf(source) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 24; canvas.height = 32;
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+    pen.drawImage(source, 0, 0, 24, 32);
+    const px = pen.getImageData(0, 0, 24, 32).data;
+    let best = null, score = 0.12;
+    for (let i = 0; i < px.length; i += 4) {
+      const max = Math.max(px[i], px[i + 1], px[i + 2]) / 255, min = Math.min(px[i], px[i + 1], px[i + 2]) / 255;
+      if ((max - min) * max > score) { score = (max - min) * max; best = [px[i], px[i + 1], px[i + 2]]; }
+    }
+    if (!best) return "#ffb52e";
+    const light = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    while (light(best) < 0.32) best = best.map((v) => Math.min(255, v + (255 - v) * 0.08 + 1));
+    return "#" + best.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  }
+
+  $("edFile").onchange = async () => {
+    const file = $("edFile").files[0];
+    if (!file) return;
+    edError("");
+    $("edFileText").textContent = "Preparing…";
+    $("edSave").disabled = true;
+    try {
+      newArt = await prepareArt(file);
+      if (preview) URL.revokeObjectURL(preview);
+      preview = URL.createObjectURL(newArt.art); // the way the TV will show it
+      showArt(preview);
+    } catch (e) {
+      showArt(newArt ? preview : editing && editing.art);
+      edError("That picture can't be opened. Try a JPG or PNG, or a screenshot of it.");
+    }
+    $("edSave").disabled = false;
+  };
+
+  async function upload(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let text = "";
+    for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return { sha: (await github("/git/blobs", { content: btoa(text), encoding: "base64" })).sha };
+  }
+
+  const isUpload = (path) => /^assets\/posters\/up\/[\w-]+\.jpg$/.test(path || "");
+  const dropArt = (beer, files) => { for (const path of [beer.art, beer.thumb]) if (isUpload(path)) files[path] = null; };
+
+  let edBusy = false;
+  async function editorJob(text, job) {
+    edBusy = true;
+    for (const id of ["edSave", "edCancel", "edDelete"]) $(id).disabled = true;
+    const label = $("edSave").textContent;
+    $("edSave").textContent = text;
+    edError("");
+    try { await working(text, job); $("editor").close(); }
+    catch (e) {
+      status("");
+      if (e.status === 401) { parked = true; $("editor").close(); failed(e); }
+      else edError("Not saved. " + e.message);
+    }
+    $("edSave").textContent = label;
+    for (const id of ["edSave", "edCancel", "edDelete"]) $(id).disabled = false;
+    edBusy = false;
+  }
+
+  $("edForm").onsubmit = (e) => {
+    e.preventDefault();
+    if (edBusy) return;
+    const val = (id) => $(id).value.replace(/\s+/g, " ").trim();
+    const name = val("edName");
+    if (!name) return edError("Give the beer a name.", $("edName"));
+    const abv = val("edAbv").replace("%", "").replace(",", ".").trim();
+    if (abv && !(Number(abv) >= 0 && Number(abv) <= 70)) return edError("ABV should be a number, like 6.5.", $("edAbv"));
+    const twin = data.beers.find((b) => b !== editing && String(b.name).toLowerCase() === name.toLowerCase());
+    if (twin && (!editing || twin.id !== editing.id)) return edError("You already have a beer called " + name + ". Close this and switch it on in the list.", $("edName"));
+
+    const fields = { name, style: val("edStyle"), abv, notes: val("edNotes"), brewery: val("edBrewery"), tap: val("edTap"), price: val("edPrice"), onTap: $("edOn").checked };
+    const stamp = Date.now().toString(36);
+    const slug = name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "beer";
+    const before = editing ? Object.assign({}, Object.fromEntries(FIELDS.map(([, f]) => [f, editing[f] || ""])), { onTap: pouring(editing) }) : {};
+    const changed = Object.fromEntries(Object.entries(fields).filter(([f, v]) => v !== before[f])); // leaves other phones' edits alone
+    const isNew = !editing;
+    const id = editing ? editing.id : slug + "-" + stamp;
+    const art = newArt;
+    let blobs = null;
+    editorJob("Saving…", async () => {
+      if (art) blobs = { art: await upload(art.art), thumb: await upload(art.thumb) };
+      await saveBeers((editing ? "Update " : "Add ") + name, (list) => {
+        const files = {};
+        let beer = list.beers.find((b) => b.id === id);
+        if (!beer && !isNew) throw new SaveError("This beer was deleted on another phone.");
+        if (!beer) { beer = { id, color: "#ffb52e", art: "", thumb: "", full: "" }; list.beers.push(beer); }
+        Object.assign(beer, changed);
+        if (blobs) {
+          dropArt(beer, files);
+          const path = "assets/posters/up/" + slug + "-" + stamp;
+          Object.assign(beer, { art: path + ".jpg", thumb: path + "-s.jpg", full: "", color: art.color });
+          files[beer.art] = blobs.art;
+          files[beer.thumb] = blobs.thumb;
+          local.set(beer.art, URL.createObjectURL(art.art)).set(beer.thumb, URL.createObjectURL(art.thumb));
+        }
+        return files;
+      });
+      flips.delete(id);
+      keepFlips();
+      render();
+    });
+  };
+
+  $("edDelete").onclick = () => {
+    const beer = editing;
+    if (edBusy || !confirm("Delete " + beer.name + " for good? To just take it off the TV, switch off Pouring now instead.")) return;
+    editorJob("Deleting…", async () => {
+      await saveBeers("Delete " + beer.name, (list) => {
+        const files = {};
+        const at = list.beers.findIndex((b) => b.id === beer.id);
+        if (at >= 0) dropArt(list.beers.splice(at, 1)[0], files);
+        return files;
+      });
+      flips.delete(beer.id);
+      keepFlips();
+      render();
+    });
+  };
+  $("edCancel").onclick = () => $("editor").close();
+  $("editor").addEventListener("cancel", (e) => { if (edBusy) e.preventDefault(); });
+  $("addBeer").onclick = () => edit(null);
+
+  $("optComments").onchange = async () => {
+    const on = $("optComments").checked;
+    const save = async () => {
+      try { await working("Saving…", () => saveBeers(on ? "Show guest comments" : "Hide guest comments", (list) => { list.settings.showComments = on; })); }
+      catch (e) { failed(new SaveError("Not saved. " + e.message, e.status), save); }
+    };
+    save();
+  };
+
+  // ===================== SPOTIFY =====================
+  // The TV's address carries a private key. The login is locked with the matching
+  // public key before it is saved, so nobody else can read it on GitHub.
+  const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+  const b64url = (bytes) => b64(bytes).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const EC = { name: "ECDH", namedCurve: "P-256" };
+
+  function renderTv() {
+    const tv = store.get("tv");
+    const pub = spotify && spotify.pub;
+    const login = spotify && spotify.login;
+    const mine = Boolean(tv && pub && tv.x === pub.x);
+    $("tvText").textContent = mine ? "In Yodeck, open the web page that shows the board and replace its address with this one. You only do this once, for beers and Spotify."
+      : pub ? "The TV address was made on another device or an earlier visit. If your TV shows the board and Spotify, there's nothing to do."
+      : "Your TV needs one address, for beers and Spotify. Make it here, then put it in Yodeck.";
+    for (const id of ["tvLink", "tvCopy", "tvPrivate"]) $(id).hidden = !mine;
+    $("tvShare").hidden = !mine || !navigator.share;
+    if (mine) $("tvLink").textContent = BOARD + "#tv=" + tv.d;
+    $("tvMake").hidden = mine;
+    $("tvMake").classList.toggle("main", !pub);
+    $("tvMake").textContent = pub ? "Make a new address" : "Make the TV address";
+
+    const allowed = Boolean(store.get("uriDone") || login);
+    $("spOn").hidden = !login;
+    $("spSteps").hidden = Boolean(login);
+    $("spNeedsTv").hidden = Boolean(pub);
+    let left = Infinity;
+    if (login) {
+      const until = new Date(login.at + SPOTIFY_DAYS * 86400000);
+      const day = until.toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" });
+      left = Math.ceil((until - Date.now()) / 86400000);
+      $("spOnTitle").textContent = left > 0 ? "Spotify is connected" : "Spotify needs reconnecting";
+      $("spOnText").textContent = left > 0 ? "Songs show at the top of the TV while they play. No songs? Check that Yodeck has the TV address above. Spotify asks you to reconnect by " + day + "." : "Spotify ends every login after about six months. Press Reconnect to start a new one.";
+      $("spAgain").classList.toggle("main", left <= 14);
+    }
+    $("spNotice").hidden = left > 14 || !key;
+    $("spNoticeText").textContent = left > 0 ? "Spotify stops in " + left + (left === 1 ? " day" : " days") + " unless you reconnect." : "Spotify has stopped and needs reconnecting.";
+    $("s2").classList.toggle("done", allowed);
+    $("s2Done").hidden = allowed;
+    $("spConnect").disabled = !pub || !allowed;
+    $("s3Text").textContent = !pub || !allowed ? "Finish the step above first." : "Spotify asks you to agree, then brings you back here. If it says the redirect URI is invalid, the step above wasn't saved.";
+  }
+
+  async function saveSpotify(message, edit) {
+    let result;
+    await publish(message, async (read) => {
+      const text = await read("spotify.json");
+      result = edit(text ? JSON.parse(text) : {});
+      return { "spotify.json": JSON.stringify(result) + "\n" };
+    });
+    spotify = result;
+    renderTv();
+  }
+
+  $("tvMake").onclick = async () => {
+    if (spotify && spotify.pub && !confirm("The TV's current address will stop showing Spotify until you replace it. Continue?")) return;
+    $("tvMake").disabled = true;
+    try {
+      const pair = await crypto.subtle.generateKey(EC, true, ["deriveKey"]);
+      const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+      await working("Making the address…", () => saveSpotify("Set up the TV for Spotify", () => ({ pub: { x: jwk.x, y: jwk.y }, login: null })));
+      store.set("tv", { x: jwk.x, d: jwk.d });
+      renderTv();
+      status("");
+    } catch (e) { failed(e); }
+    $("tvMake").disabled = false;
+  };
+  $("s2Done").onclick = () => { store.set("uriDone", true); renderTv(); };
+
+  async function copy(button, text) {
+    const label = button.textContent;
+    try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; }
+    catch (e) { button.textContent = "Press and hold the address to copy"; }
+    setTimeout(() => { button.textContent = label; }, 2500);
+  }
+  $("tvCopy").onclick = () => copy($("tvCopy"), $("tvLink").textContent);
+  $("tvShare").onclick = () => navigator.share({ title: "Funcleson TV address", text: $("tvLink").textContent }).catch(() => {});
+  $("uriCopy").onclick = () => copy($("uriCopy"), PAGE);
+
+  async function spotifyConnect() {
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+    const state = b64url(crypto.getRandomValues(new Uint8Array(18)));
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    store.set("spLogin", { verifier, state });
+    location.href = SPOTIFY + "/authorize?" + new URLSearchParams({
+      response_type: "code", client_id: SPOTIFY_CLIENT, redirect_uri: PAGE, state,
+      scope: "user-read-currently-playing", code_challenge_method: "S256", code_challenge: b64url(hash)
+    });
+  }
+  $("spConnect").onclick = $("spAgain").onclick = $("spNoticeBtn").onclick = spotifyConnect;
+
+  $("spOff").onclick = async () => {
+    if (!confirm("Stop showing Spotify on the TV?")) return;
+    try { await working("Disconnecting…", () => saveSpotify("Disconnect Spotify", (file) => Object.assign(file, { login: null }))); status("Disconnected. The TV stops showing songs in a few minutes.", "good"); }
+    catch (e) { failed(e); }
+  };
+
+  async function lock(secret, pub) {
+    const theirs = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: pub.x, y: pub.y }, EC, false, []);
+    const once = await crypto.subtle.generateKey(EC, true, ["deriveKey"]);
+    const shared = await crypto.subtle.deriveKey({ name: "ECDH", public: theirs }, once.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, shared, new TextEncoder().encode(JSON.stringify(secret)));
+    const jwk = await crypto.subtle.exportKey("jwk", once.publicKey);
+    return { key: { x: jwk.x, y: jwk.y }, iv: b64(iv), data: b64(sealed), at: Date.now() };
+  }
+
+  async function finishSpotify(query) {
+    showTab("tabTv");
+    const saved = store.get("spLogin");
+    store.del("spLogin");
+    if (query.get("error")) return status("Spotify wasn't connected. You can try again.", "bad");
+    if (!saved || saved.state !== query.get("state")) return status("That Spotify login didn't start here. Press Connect again.", "bad");
+    if (!key || !spotify || !spotify.pub) return status("Connect this phone and make the TV address first.", "bad");
+    try {
+      await working("Connecting Spotify…", async () => {
+        const res = await fetch(SPOTIFY + "/api/token", { method: "POST", body: new URLSearchParams({ client_id: SPOTIFY_CLIENT, grant_type: "authorization_code", code: query.get("code"), redirect_uri: PAGE, code_verifier: saved.verifier }) });
+        if (!res.ok) throw new SaveError("Spotify didn't accept the login. Press Connect again.");
+        const refresh = (await res.json()).refresh_token;
+        if (!refresh) throw new SaveError("Spotify didn't send a login. Press Connect again.");
+        const login = await lock({ refresh }, spotify.pub);
+        await saveSpotify("Connect Spotify", (file) => Object.assign(file, { login }));
+      });
+      status("Spotify is connected. Songs reach the TV in a few minutes.", "good");
+    } catch (e) { failed(e.status === undefined && !(e instanceof SaveError) ? new SaveError("Couldn't reach Spotify. Press Connect again.") : e); }
+  }
+
+  // ===================== CONNECTING THIS PHONE =====================
+  $("keyLink").href = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
+    // GitHub wants every key to have its own name.
+    name: "Funcleson board " + new Date().toISOString().slice(0, 10) + " " + Math.random().toString(36).slice(2, 5), description: "Lets the manage page change the beer board", target_name: OWNER, expires_in: "366", contents: "write"
+  });
+  $("repoName").textContent = REPO;
+  $("spUri").textContent = PAGE;
+  $("spDash").href = "https://developer.spotify.com/dashboard/" + SPOTIFY_CLIENT;
+
+  function keyError(text) { $("keyErr").textContent = text; $("keyErr").hidden = !text; }
+
+  $("keyForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const typed = $("keyInput").value.trim();
+    if (!/^github_pat_\w{20,}$/.test(typed)) return keyError("That isn't the right kind of key. It starts with github_pat_");
+    keyError("");
+    $("keyBtn").disabled = true;
+    $("keyBtn").textContent = "Checking…";
+    key = typed;
+    try {
+      await github("/git/blobs", { content: "ok", encoding: "utf-8" }); // only works if the key may change the board
+      await load();
+      store.set("key", key);
+      $("keyInput").value = "";
+      render();
+      status("This phone is connected.", "good");
+      resumeWork();
+    } catch (err) { key = ""; keyError(err.status === 401 ? "GitHub doesn't recognise that key. Copy it again." : err.message); render(); }
+    $("keyBtn").disabled = false;
+    $("keyBtn").textContent = "Connect";
+  };
+
+  function disconnect(reason) {
+    key = "";
+    store.del("key");
+    keyError(reason || "");
+    render();
+    window.scrollTo(0, 0);
+  }
+  $("forget").onclick = () => {
+    if (!confirm("Remove the key from this phone? The board keeps running.")) return;
+    disconnect();
+    status("");
+  };
+
+  // ===================== START =====================
+  function showTab(id) {
+    for (const [tab, view] of [["tabBeers", "viewBeers"], ["tabTv", "viewTv"]]) {
+      $(tab).setAttribute("aria-selected", String(tab === id));
+      $(view).hidden = tab !== id;
+    }
+  }
+  $("tabBeers").onclick = () => showTab("tabBeers");
+  $("tabTv").onclick = () => showTab("tabTv");
+
+  // With a key, read straight from GitHub, which is minutes ahead of the public site.
+  async function load() {
+    if (key) {
+      const [beers, sp] = await Promise.all([readFile("beers.json", BRANCH), readFile("spotify.json", BRANCH)]);
+      if (beers === null) throw new SaveError("This key can't see the board. When making it, tick " + REPO + " under Only select repositories.", 404);
+      data = parseBeers(beers);
+      spotify = sp ? JSON.parse(sp) : null;
+    } else {
+      const res = await fetch("beers.json?_=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new SaveError("The beer list didn't load.");
+      data = parseBeers(await res.text());
+    }
+  }
+
+  async function start() {
+    const query = new URLSearchParams(location.search);
+    if (query.size) history.replaceState(null, "", location.pathname); // keep the login code out of the address bar
+    render();
+    try { await load(); }
+    catch (e) {
+      failed(e.message ? e : new SaveError("The beer list didn't load."), start);
+      if (!key) await load().catch(() => {});
+      render();
+      return;
+    }
+    status("");
+    for (const id of Array.from(flips.keys())) if (!data.beers.some((b) => b.id === id)) flips.delete(id);
+    keepFlips();
+    render();
+    if (key && (query.has("code") || query.has("error"))) await finishSpotify(query);
+    else if (key) resumeWork();
+  }
+  start();
+  </script>
+</body>
+</html>
