@@ -1,5 +1,5 @@
 {
- "rev": "my0ixu38rscv",
+ "rev": "my0jnvcyp5uh",
  "settings": {
   "showComments": true
  },
@@ -17,7 +17,7 @@
    "art": "assets/posters/a-hinderance-no-more.webp",
    "thumb": "assets/posters/thumb/a-hinderance-no-more.webp",
    "full": "assets/posters/full/a-hinderance-no-more.webp",
-   "onTap": false
+   "onTap": true
   },
   {
    "id": "breakfast-of-beer-pong-champions",
@@ -32,7 +32,7 @@
    "art": "assets/posters/breakfast-of-beer-pong-champions.webp",
    "thumb": "assets/posters/thumb/breakfast-of-beer-pong-champions.webp",
    "full": "assets/posters/full/breakfast-of-beer-pong-champions.webp",
-   "onTap": false
+   "onTap": true
   },
   {
    "id": "coconut-bartender",
@@ -47,7 +47,7 @@
    "art": "assets/posters/coconut-bartender.webp",
    "thumb": "assets/posters/thumb/coconut-bartender.webp",
    "full": "assets/posters/full/coconut-bartender.webp",
-   "onTap": false
+   "onTap": true
   },
   {
    "id": "funcledaze",
@@ -62,7 +62,7 @@
    "art": "assets/posters/funcledaze.webp",
    "thumb": "assets/posters/thumb/funcledaze.webp",
    "full": "assets/posters/full/funcledaze.webp",
-   "onTap": false
+   "onTap": true
   },
   {
    "id": "funclescrumptious",
