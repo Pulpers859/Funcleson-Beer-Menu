@@ -1,5 +1,5 @@
 {
- "rev": "my0jnvcyp5uh",
+ "rev": "my0jnxqbv7ty",
  "settings": {
   "showComments": true
  },
@@ -137,7 +137,7 @@
    "art": "assets/posters/purpaul-drank.webp",
    "thumb": "assets/posters/thumb/purpaul-drank.webp",
    "full": "assets/posters/full/purpaul-drank.webp",
-   "onTap": false
+   "onTap": true
   },
   {
    "id": "resonance-in-the-funcleverse",
