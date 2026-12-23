@@ -148,6 +148,16 @@
             <p id="tvText"></p>
             <div class="copy" id="tvLink" hidden></div>
             <div class="row"><button class="main" id="tvMake">Make the TV address</button><button class="main" id="tvCopy" hidden>Copy TV address</button><button id="tvShare" hidden>Send to my computer</button></div>
+            <div id="tvSteps" hidden>
+              <h3>Where it goes in Yodeck</h3>
+              <ol class="steps" style="margin-top:1rem">
+                <li><p>Copy the address above.</p></li>
+                <li><p>In Yodeck's menu, open <strong>Media Library</strong>, then <strong>Web Pages</strong>, and press <strong>Add Web Page</strong>.</p></li>
+                <li><p>Paste the address and name it <strong>Funcleson Board</strong>. Under <strong>Advanced</strong>, turn <strong>Private Browsing</strong> off and <strong>Retain session data</strong> on, so the TV remembers Spotify after a restart. Save.</p></li>
+                <li><p>Open <strong>Screens</strong> and edit your screen. Under <strong>Screen Content</strong>, change the first box to <strong>Media</strong> and pick <strong>Funcleson Board</strong> in the second.</p></li>
+                <li><p>Press <strong>Save &amp; Push to this Screen</strong>. If you only see <strong>Save</strong>, press it, then the orange <strong>Push to Screens</strong> button.</p></li>
+              </ol>
+            </div>
             <p id="tvPrivate" hidden>Keep this address to yourself. It lets the TV show your Spotify songs.</p>
           </section>
           <section class="card" id="spOn" hidden>
@@ -701,10 +711,10 @@
     const pub = spotify && spotify.pub;
     const login = spotify && spotify.login;
     const mine = Boolean(tv && pub && tv.x === pub.x);
-    $("tvText").textContent = mine ? "In Yodeck, open the web page that shows the board and replace its address with this one. You only do this once, for beers and Spotify."
+    $("tvText").textContent = mine ? "This is the address your TV shows. You put it in Yodeck once, for beers and Spotify."
       : pub ? "The TV address was made on another device or an earlier visit. If your TV shows the board and Spotify, there's nothing to do."
       : "Your TV needs one address, for beers and Spotify. Make it here, then put it in Yodeck.";
-    for (const id of ["tvLink", "tvCopy", "tvPrivate"]) $(id).hidden = !mine;
+    for (const id of ["tvLink", "tvCopy", "tvSteps", "tvPrivate"]) $(id).hidden = !mine;
     $("tvShare").hidden = !mine || !navigator.share;
     if (mine) $("tvLink").textContent = BOARD + "#tv=" + tv.d;
     $("tvMake").hidden = mine;
