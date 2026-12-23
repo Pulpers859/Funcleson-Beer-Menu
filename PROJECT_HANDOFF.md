@@ -87,3 +87,9 @@ Important:
 - Before starting normal work, fetch from origin and sync the active branch first.
 - If outside-agent work is referenced, perform an external-agent reconciliation pass before new edits, rebases, resets, merges, or sync claims.
 ```
+
+## Consolidated Repos (2026-12-23)
+All work now happens in this repo. The older ones only keep old web addresses alive:
+- `Funcleson-Photo-Drop-Board`: redirects to `posters.html`. Its full-size PNGs match the originals in the local `support/beer-posters/` folder
+- `Untappd-Beer-Menu`: `index.html` redirects to the board, `slideshow.html` redirects to `posters.html`
+- `untappd-venue-ticker`: replaced by the check-ins on the board. A slim ticker strip is still available in `prototypes/untappd-ticker-cyberpunk.html`

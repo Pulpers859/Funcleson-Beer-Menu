@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Funcleson Beer Label Slideshow</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+  <!-- Full-screen label slideshow for a second screen. Moved here from the Funcleson-Photo-Drop-Board repo. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+    img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1s ease-in-out; }
+    img.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <img alt="" /><img alt="" />
+  <script>
+    // To add a label: save it as assets/posters/full/<name>.webp (1080x1920) and list <name> here.
+    const LABELS = [
+      "a-hinderance-no-more",
+      "breakfast-of-beer-pong-champions",
+      "coconut-bartender",
+      "funcledaze",
+      "funclescrumptious",
+      "holy-ratrimony",
+      "ipassum-and-friends",
+      "neanderthalitan-stout",
+      "purpaul-drank",
+      "resonance-in-the-funcleverse",
+      "road-to-funclerado",
+      "scream-it",
+      "slave-to-the-check-ins",
+      "smooth-criminals",
+      "the-beer-of-beers",
+      "the-light-at-the-end-of-the-night",
+      "the-perfect-fathers-xoco",
+      "the-shmee",
+      "three-hos",
+    ];
+    const SHOW_MS = 15000;
+    const UPDATE_CHECK_MS = 15 * 60000;
+
+    const layers = [...document.querySelectorAll("img")];
+    let front = 0, queue = [], last = "";
+
+    // Shuffled deck: every label is seen once before any repeats.
+    function nextLabel() {
+      if (!queue.length) {
+        queue = [...LABELS];
+        for (let i = queue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [queue[i], queue[j]] = [queue[j], queue[i]];
+        }
+        if (queue[queue.length - 1] === last) queue.unshift(queue.pop());
+      }
+      return (last = queue.pop());
+    }
+
+    // The next label loads out of sight; if it fails, the current one stays up.
+    async function advance() {
+      const label = nextLabel(), back = layers[1 - front];
+      let wait = SHOW_MS;
+      try {
+        // Load events, not decode(): decode() can stall when a player treats the page as hidden.
+        await new Promise((ok, fail) => {
+          back.onload = ok;
+          back.onerror = fail;
+          back.src = "assets/posters/full/" + label + ".webp";
+        });
+        back.alt = label.replace(/-/g, " ");
+        back.classList.add("show");
+        layers[front].classList.remove("show");
+        front = 1 - front;
+      } catch { wait = 3000; }
+      setTimeout(advance, wait);
+    }
+    advance();
+
+    // Reload after a push, so the screen never needs a manual refresh.
+    let version = null;
+    async function checkUpdate() {
+      try {
+        const res = await fetch(location.pathname, { cache: "no-store" });
+        if (!res.ok) return;
+        const text = await res.text();
+        if (version !== null && text !== version && text.includes("const LABELS")) location.reload();
+        else if (version === null) version = text;
+      } catch { /* offline: keep showing labels and try again later */ }
+    }
+    checkUpdate();
+    setInterval(checkUpdate, UPDATE_CHECK_MS);
+  </script>
+</body>
+</html>

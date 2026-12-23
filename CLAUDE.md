@@ -38,8 +38,9 @@
 
 ## Structure
 - `menu.csv` — backup tap list, same columns as the sheet; header only until filled in
-- `assets/posters/` — TV-sized label art (`thumb/` for menu rows); the matching facts live in `POSTERS` in index.html
+- `assets/posters/` — TV-sized label art (`thumb/` for menu rows, `full/` at 1080x1920 for `posters.html`); the matching facts live in `POSTERS` in index.html
 - `index.html` — the live app (self-contained HTML/CSS/JS)
+- `posters.html` — full-screen label slideshow for a second screen (self-contained). Add a label by saving `assets/posters/full/<name>.webp` and listing it in `LABELS`
 - `assets/qr/Funcleson-Funkatorium-QR-Code.PNG` — QR code used by the app (referenced in index.html)
 - `prototypes/` — style experiments (jukebox variants, untappd ticker)
 - `support/` — non-runtime project material
