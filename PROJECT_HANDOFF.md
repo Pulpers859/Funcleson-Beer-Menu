@@ -18,8 +18,12 @@
 - Main product purpose: Digital beer menu board for Funcleson Funkatorium, displayed on a TV/monitor via Yodeck
 - Key files: `index.html` (the entire app — HTML/CSS/JS in one file)
 - Runtime asset: `assets/qr/Funcleson-Funkatorium-QR-Code.PNG`
-- Data source: Google Sheets CSV (fetched at runtime for beer list)
-- Features: beer menu columns, Untappd check-in ticker, photo album, QR code, Spotify jukebox integration
+- Data source: Google Sheets CSV, with fallbacks (see `CLAUDE.md`). Columns: tap, name, brewery, style, abv, ibu, price, pour, category, active, featured, label (https image link, optional), poster (optional, a name from `POSTERS`)
+- Check-ins: Untappd venue RSS through rss2json, then allorigins as backup
+- Spotify: login is on the board itself (press Enter or click, then Connect Spotify). The page URL must be listed as a Redirect URI in the Spotify developer dashboard
+- Owner panel: Enter/OK on a remote, a click, or `?setup` in the URL shows the health of each data source
+- The board reloads itself within about 15 minutes of a push
+- Features: paged tap list with label art, poster showcase, Untappd check-ins and house ratings, Spotify now playing, QR code, landscape and portrait layouts
 - Display target: TV/monitor via Yodeck video board system
 - Supplementary files:
   - `support/beer-posters/` — poster designs (.afdesign/.png), not tracked in git

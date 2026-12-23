@@ -1,1043 +1,978 @@
 <!DOCTYPE html>
+<!-- funcleson-board : keep this marker, the TV uses it to confirm an update is really this page -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <title>Funcleson Funkatorium Board</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <!-- Limits where this page may send or load data. Add a host here before calling a new service. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https:; connect-src 'self' https://docs.google.com https://*.googleusercontent.com https://api.rss2json.com https://api.allorigins.win https://accounts.spotify.com https://api.spotify.com; base-uri 'none'; form-action 'none'" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Shrikhand&display=swap" rel="stylesheet" />
 
   <style>
+    /* 1rem = 10px on a 1920x1080 screen, and scales with it. Every size below
+       is in rem, so the board looks the same on any TV or browser zoom. */
+    html { font-size: calc(100vw / 192); font-size: min(calc(100vw / 192), calc(100vh / 108)); }
+
     :root {
-      --bg-main: #14151a;
-      --bg-panel: #181920;
-      --bg-strip: #181920;
-      --accent-yellow: #f4c430;
-      --accent-yellow-soft: #ffdd6a;
-      --text-main: #f9fafb;
-      --text-soft: #c3c6d1;
-      --text-muted: #8e93a3;
-      --divider: #272935;
+      --plum: #1a0f1c;
+      --plum-deep: #120a14;
+      --plum-line: #3d2942;
+      --cream: #fff3df;
+      --cream-soft: #d9c6cf;
+      --cream-dim: #a892a5;
+      --gold: #ffb52e;
+      --accent: #ffb52e;
+      --display: "Shrikhand", "Cooper Black", Georgia, serif;
+      --text: "Barlow Semi Condensed", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg-main);
-      color: var(--text-main);
-    }
-
-    body {
-      display: flex;
-      align-items: stretch;
-      justify-content: stretch;
-      padding: 0;
-      font-size: 20px;
-    }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--plum-deep); }
+    body { font-family: var(--text); font-weight: 500; color: var(--cream); cursor: default; }
+    [hidden] { display: none !important; }
 
     .board {
-      position: relative;
-      flex: 1 1 auto;
-      width: 100%;
-      height: 100vh;
-      max-width: 1920px;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg-main);
-      border-radius: 0;
-      border: 1px solid #20222c;
-      box-shadow: 0 0 25px rgba(0, 0, 0, 0.6);
-      overflow: hidden;
-      margin: 0 auto;
+      position: relative; width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      transition: opacity 0.6s;
     }
+    .booting .board { opacity: 0; }
 
-    /* === HEADER (BIGGER / BANNER STYLE) === */
-    .board-header {
-      flex: 0 0 auto;
-      padding: 18px 28px 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: #101119;
-      border-bottom: 1px solid var(--divider);
+    /* ---------- Header ---------- */
+    .top {
+      flex: 0 0 11rem; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5rem; gap: 4rem;
     }
-
-    .venue-name {
-      width: 100%;
-      text-align: center;
-      font-size: clamp(3.2rem, 4.2vw, 5.2rem);
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--accent-yellow-soft);
-      padding: 0 14px;
-      line-height: 1.05;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .wordmark {
+      font-family: var(--display); font-weight: 400; font-size: 5.6rem; line-height: 1;
+      color: var(--gold); white-space: nowrap;
     }
+    .top-right { display: flex; align-items: center; gap: 4rem; min-width: 0; }
+    .clock { font-size: 3.6rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-    .header-right {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
+    .now { display: flex; align-items: center; gap: 1.8rem; min-width: 0; }
+    .now img { width: 7.6rem; height: 7.6rem; border-radius: 0.6rem; object-fit: cover; flex: none; }
+    .now-text { min-width: 0; max-width: 54rem; }
+    .now-track, .now-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .now-track { font-size: 2.8rem; font-weight: 700; line-height: 1.2; }
+    .now-artist { font-size: 2.2rem; color: var(--cream-soft); line-height: 1.25; }
+    .bars { display: flex; align-items: flex-end; gap: 0.4rem; height: 3.6rem; flex: none; }
+    .bars i { width: 0.7rem; height: 100%; background: var(--gold); transform-origin: bottom; transform: scaleY(0.2); }
+    .now.playing .bars i { animation: bar 1.1s ease-in-out infinite alternate; }
+    .bars i:nth-child(2) { animation-duration: 0.8s !important; }
+    .bars i:nth-child(3) { animation-duration: 1.35s !important; }
+    @keyframes bar { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+
+    /* ---------- Stage ---------- */
+    .stage { flex: 1 1 0; min-height: 0; display: flex; gap: 5rem; padding: 3rem 5rem; position: relative; overflow: hidden; background: var(--plum); }
+    /* Rings from the Resonance in the Funcleverse label, in the colour of the poster on show. */
+    .rings {
+      position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0.13;
+      background: repeating-radial-gradient(circle at 86% 46%, transparent 0 5rem, var(--accent) 5rem 8rem);
     }
+    .is-menu .rings { opacity: 0.06; }
+    .stage > section, .stage > aside { position: relative; z-index: 1; }
 
-    .header-qr-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 24px;
-    }
+    /* ---------- Menu ---------- */
+    .menu { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+    .menu-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1.6rem; }
+    .menu-head h2 { font-family: var(--display); font-weight: 400; font-size: 4.4rem; line-height: 1.1; }
+    .menu-page { font-size: 2.2rem; color: var(--cream-soft); }
+    .cols { flex: 1 1 0; min-height: 0; display: flex; gap: 4rem; transition: opacity 0.4s; }
+    .cols.swap { opacity: 0; }
+    .col { flex: 1 1 0; min-width: 0; }
+    .cat { font-size: 2.4rem; font-weight: 700; color: var(--gold); padding: 1.2rem 0 0.6rem; border-bottom: 0.2rem solid var(--gold); overflow-wrap: anywhere; }
+    .col .cat:first-child { padding-top: 0; }
 
-    .section-label {
-  margin-top: 18px;
-  padding-bottom: 6px;
-
-  font-size: 1.25rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-
-  color: var(--accent-yellow-soft);
-  border-bottom: 1px solid rgba(244, 196, 48, 0.35);
-}
-
-
-    .small-timestamp {
-      font-size: 1.2rem;
-      color: var(--text-muted);
-    }
-
-    /* === MAIN MENU AREA === */
-    .board-main {
-      flex: 1 1 auto;
-      display: flex;
-      gap: 16px;
-      padding: 18px 24px;
-      background: radial-gradient(circle at top, #1e202b 0%, #13151e 50%, #101119 100%);
-    }
-
-    .menu-column {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .beer-row {
-      padding: 10px 14px;
-      border-radius: 6px;
-      background: rgba(24, 25, 32, 0.65);
-      border: 1px solid rgba(39, 41, 53, 0.45);
-    }
-
-    .beer-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start; /* lets name wrap nicely */
-      gap: 12px;
-    }
-
-    /* ✅ wrap + clamp to 2 lines so long names don't cut off */
+    .beer { display: flex; align-items: center; gap: 1.8rem; padding: 1.4rem 0; border-bottom: 1px solid var(--plum-line); }
+    .beer-label { flex: none; width: 7.2rem; height: 9.6rem; border-radius: 0.5rem; object-fit: cover; background: var(--plum-deep); }
+    .beer-tap { flex: none; min-width: 5rem; font-family: var(--display); font-size: 4rem; line-height: 1; color: var(--gold); text-align: center; }
+    .beer-main { flex: 1 1 0; min-width: 0; }
     .beer-name {
-      flex: 1;
-      min-width: 0;
-      font-size: 1.55rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-main);
-}
+      font-size: 3.5rem; font-weight: 700; line-height: 1.08; overflow-wrap: anywhere;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    }
+    .beer-sub { font-size: 2.3rem; line-height: 1.25; color: var(--cream-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.3rem; }
+    .beer-tags { font-size: 2.1rem; font-weight: 600; line-height: 1.3; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .beer-nums { flex: none; max-width: 16rem; text-align: right; }
+    .beer-abv { font-size: 3.2rem; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .beer-price { font-size: 2.3rem; line-height: 1.25; color: var(--cream-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .beer-brewery {
-  margin-top: 2px;
-  font-size: 0.95rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+    .solo .beer { padding: 2.2rem 0; gap: 2.8rem; }
+    .solo .beer-label { width: 9.6rem; height: 12.8rem; }
+    .solo .beer-name { font-size: 4.8rem; }
+    .solo .beer-sub, .solo .beer-tags { font-size: 2.8rem; }
+    .solo .beer-abv { font-size: 4.4rem; }
+    .solo .beer-price { font-size: 2.8rem; }
 
-  color: var(--text-muted);
-  opacity: 0.85;
-}
-    
-    .beer-meta-inline {
-      font-size: 1.25rem;
-      color: var(--text-soft);
-      white-space: nowrap;
-      opacity: 0.95;
+    .tight .beer { padding: 0.8rem 0; }
+    .tight .beer-label { width: 4.8rem; height: 6.4rem; }
+    .tight .beer-name { font-size: 2.8rem; -webkit-line-clamp: 1; }
+    .tight .beer-sub { font-size: 2rem; margin-top: 0; }
+    .tight .beer-tags { display: none; }
+    .tight .beer-abv { font-size: 2.7rem; }
+    .tight .beer-price { font-size: 2rem; }
+
+    /* ---------- Poster ---------- */
+    .poster { flex: none; display: flex; flex-direction: column; width: 37rem; }
+    .poster-frame { position: relative; width: 37rem; height: 65.8rem; border-radius: 1rem; overflow: hidden; background: var(--plum-deep); }
+    .poster-frame img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.1s ease; }
+    .poster-frame img.on { opacity: 1; }
+    .poster-cap { margin-top: 1.4rem; font-size: 2.3rem; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ---------- House beers (shown when there is no tap list) ---------- */
+    .vault { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .vault-kicker { font-family: var(--display); font-size: 4.4rem; line-height: 1.1; }
+    .vault-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; transition: opacity 0.5s, transform 0.5s; }
+    .vault-body.swap { opacity: 0; transform: translateY(1.2rem); }
+    .vault-name { font-family: var(--display); font-weight: 400; font-size: 12rem; line-height: 1.02; color: var(--accent); overflow-wrap: break-word; padding-right: 1rem; }
+    .vault-name.long { font-size: 9.2rem; }
+    .vault-style { font-size: 4.6rem; font-weight: 700; line-height: 1.15; margin-top: 2.6rem; }
+    .vault-notes { font-size: 3.4rem; line-height: 1.3; color: var(--cream-soft); margin-top: 0.8rem; max-width: 96rem; }
+    .vault-abv { font-size: 3.4rem; font-weight: 700; margin-top: 2rem; }
+    .strip { flex: none; display: flex; gap: 1.6rem; }
+    .strip img { width: 9rem; height: 16rem; object-fit: cover; border-radius: 0.6rem; opacity: 0.55; }
+    .strip img:first-child { opacity: 1; }
+    .is-vault .poster, .is-vault .poster-frame { width: 41.6rem; }
+    .is-vault .poster-frame { height: 74rem; }
+    .is-vault .poster-cap { display: none; }
+
+    /* ---------- Footer ---------- */
+    .foot { flex: 0 0 17rem; display: flex; align-items: center; gap: 4rem; padding: 0 5rem; position: relative; }
+    .feed { flex: 1 1 0; min-width: 0; }
+    .feed-label { font-size: 2.2rem; font-weight: 600; color: var(--gold); display: flex; align-items: center; gap: 1rem; }
+    .feed-label.live::before { content: ""; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #5fe08a; }
+    .feed-card { transition: opacity 0.45s, transform 0.45s; }
+    .feed-card.swap { opacity: 0; transform: translateY(1rem); }
+    .feed-main { font-size: 3.8rem; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .feed-main span { font-weight: 500; color: var(--cream-soft); }
+    .feed-sub { font-size: 2.6rem; line-height: 1.3; color: var(--cream-soft); display: flex; align-items: center; gap: 1.6rem; min-width: 0; }
+    .feed-quote { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .feed-sub > :not(.feed-quote) { flex: none; }
+    .stars { position: relative; display: inline-block; font-size: 2.8rem; line-height: 1; letter-spacing: 0.2rem; color: #5b4560; font-family: "Segoe UI Symbol", "Noto Sans Symbols2", sans-serif; }
+    .stars b { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: var(--gold); font-weight: inherit; }
+    .scan { flex: none; display: flex; align-items: center; gap: 2.2rem; text-align: right; }
+    .scan-text { font-size: 2.6rem; font-weight: 600; line-height: 1.2; }
+    .scan img { width: 14rem; height: 14rem; border-radius: 0.6rem; background: #fff; }
+    .alert { position: absolute; left: 5rem; bottom: 0.5rem; font-size: 1.5rem; color: var(--cream-dim); }
+
+    /* ---------- Owner panel ---------- */
+    .panel { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(12, 6, 14, 0.86); display: flex; align-items: center; justify-content: center; z-index: 5; }
+    .panel-box { width: 96rem; max-width: 94%; background: var(--plum); border: 0.2rem solid var(--plum-line); border-radius: 1.4rem; padding: 4.4rem 5rem; }
+    .panel h2 { font-family: var(--display); font-weight: 400; font-size: 4.4rem; color: var(--gold); margin-bottom: 2rem; }
+    .panel dl { display: grid; grid-template-columns: 20rem 1fr; gap: 1.4rem 2rem; font-size: 2.4rem; line-height: 1.3; }
+    .panel dt { font-weight: 700; }
+    .panel dd { color: var(--cream-soft); overflow-wrap: anywhere; }
+    .panel dd.bad { color: #ff9b86; }
+    .panel-btns { display: flex; flex-wrap: wrap; gap: 1.6rem; margin-top: 3.4rem; }
+    .panel button { font: 600 2.4rem/1 var(--text); padding: 1.6rem 2.6rem; border-radius: 0.8rem; border: 0.2rem solid var(--gold); background: transparent; color: var(--cream); cursor: pointer; }
+    .panel button.main { background: var(--gold); color: var(--plum-deep); }
+    .panel button:focus { outline: 0.4rem solid var(--cream); outline-offset: 0.3rem; }
+
+    /* ---------- Portrait screens ---------- */
+    @media (max-aspect-ratio: 1/1) {
+      html { font-size: calc(100vw / 108); font-size: min(calc(100vw / 108), calc(100vh / 192)); }
+      .top { flex-basis: 13rem; }
+      .wordmark { font-size: 4.6rem; }
+      .top { gap: 2.5rem; }
+      .now { gap: 1.2rem; }
+      .now:not([hidden]) ~ .clock { display: none; }
+      .stage { flex-direction: column; gap: 3rem; }
+      .is-menu .poster { display: none; }
+      .is-vault .poster { order: -1; align-self: center; }
+      .is-vault .poster, .is-vault .poster-frame { width: 57rem; }
+      .is-vault .poster-frame { height: 101.3rem; }
+      .rings { background: repeating-radial-gradient(circle at 50% 34%, transparent 0 5rem, var(--accent) 5rem 8rem); }
+      .vault-name { font-size: 8.8rem; }
+      .vault-name.long { font-size: 7rem; }
+      .strip { display: none; }
+      .scan-text { display: none; }
     }
 
-    .beer-bottom {
-      margin-top: 4px;
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 1.25rem;
-      color: var(--text-muted);
-      gap: 12px;
-    }
-
-    .beer-style {
-  font-size: 1.05rem;
-  font-style: italic;
-  color: var(--text-soft);
-  opacity: 0.9;
-
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-
-    .beer-price {
-      font-weight: 600;
-      color: var(--accent-yellow-soft);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .tap-badge {
-      font-size: 1.05rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      border-radius: 999px;
-      padding: 4px 12px;
-      border: 1px solid rgba(244, 196, 48, 0.85);
-      color: var(--accent-yellow-soft);
-      white-space: nowrap;
-    }
-
-    .featured-tag {
-      font-size: 1.05rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      border-radius: 999px;
-      padding: 4px 12px;
-      border: 1px solid rgba(144, 205, 244, 0.8);
-      color: #9cd0ff;
-      margin-left: 6px;
-      white-space: nowrap;
-    }
-
-    /* === FOOTER TICKER === */
-    .board-footer {
-      flex: 0 0 auto;
-      padding: 16px 18px 18px 18px;
-      background: #101119;
-      border-top: 1px solid var(--divider);
-    }
-
-    .ticker-shell {
-      width: 100%;
-      background: var(--bg-strip);
-      border-radius: 10px;
-      padding: 14px 24px;
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      border: 1px solid #20222c;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
-    }
-
-    .ticker-label {
-      flex-shrink: 0;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(244, 196, 48, 0.9);
-      background: rgba(244, 196, 48, 0.12);
-      font-size: 0.9rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--accent-yellow-soft);
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      white-space: nowrap;
-    }
-
-    .ticker-label-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent-yellow);
-    }
-
-    .ticker-window {
-      flex: 1;
-      overflow: hidden;
-      position: relative;
-      height: 120px;
-      min-width: 0;
-    }
-
-    .ticker-track {
-      position: relative;
-      width: 100%;
-      height: 100%;
-    }
-
-    .ticker-card {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 0.6rem;
-    }
-
-    .ticker-line-main {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 0.5rem;
-      font-size: 2.2rem;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-
-    .ticker-line-sub {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 0.5rem;
-      font-size: 1.5rem;
-      color: var(--text-muted);
-      flex-wrap: wrap;
-    }
-
-    .ticker-user { font-weight: 600; color: var(--accent-yellow); }
-    .ticker-beer { font-weight: 600; color: var(--text-main); }
-    .ticker-rating { font-weight: 500; color: var(--accent-yellow-soft); }
-    .ticker-time { color: var(--text-muted); }
-    .ticker-separator { color: var(--text-muted); }
-    .ticker-empty { font-size: 2rem; color: var(--text-soft); }
-
-    .status-pill {
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 2px;
-      font-size: 0.85rem;
-      line-height: 1.2;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .status-label {
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      font-size: 0.7rem;
-    }
-
-    .status-time { font-size: 0.95rem; }
-
-    /* --- Smooth morph transition --- */
-    .ticker-card--incoming {
-      opacity: 0;
-      transform: translateY(20px) scale(0.96);
-      filter: blur(6px);
-    }
-
-    .ticker-card--animate-in { animation: tickerMorphIn 0.9s ease-in-out forwards; }
-    .ticker-card--outgoing { animation: tickerMorphOut 0.9s ease-in-out forwards; }
-
-    @keyframes tickerMorphOut {
-      0% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
-      40% { opacity: 0.8; transform: translateY(-6px) scale(0.99); filter: blur(2px); }
-      100% { opacity: 0; transform: translateY(-14px) scale(0.96); filter: blur(6px); }
-    }
-
-    @keyframes tickerMorphIn {
-      0% { opacity: 0; transform: translateY(18px) scale(1.03); filter: blur(6px); }
-      60% { opacity: 1; transform: translateY(-3px) scale(1.01); filter: blur(2px); }
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
-    }
-
-    /* === QR bubble === */
-    .neon-qr {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 10px 16px;
-      border-radius: 999px;
-      background: radial-gradient(circle at top left, #ffef9f 0%, #ff6bd5 40%, #4fd1ff 80%, #1b1b2f 100%);
-      position: relative;
-      overflow: hidden;
-      animation: qrGlow 4.5s ease-in-out infinite;
-      box-shadow:
-        0 0 8px rgba(255, 255, 255, 0.4),
-        0 0 18px rgba(255, 107, 213, 0.55),
-        0 0 26px rgba(79, 209, 255, 0.55);
-    }
-
-    .neon-qr::before {
-      content: "";
-      position: absolute;
-      inset: 2px;
-      border-radius: 999px;
-      background: #080814;
-      opacity: 0.92;
-    }
-
-    .neon-qr-inner {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .neon-qr-text {
-      display: flex;
-      flex-direction: column;
-      font-size: 1.05rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      color: #e5e7ff;
-      line-height: 1.15;
-    }
-
-    .neon-qr-text strong {
-      color: #ffef9f;
-      font-size: 1.15rem;
-      letter-spacing: 0.14em;
-    }
-
-    .neon-qr img {
-      width: 92px;
-      height: 92px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.25);
-      background: #050509;
-      box-shadow:
-        0 0 8px rgba(255,255,255,0.25),
-        0 0 14px rgba(255, 239, 159, 0.45);
-    }
-
-    @keyframes qrGlow {
-      0% {
-        box-shadow:
-          0 0 8px rgba(255, 255, 255, 0.4),
-          0 0 18px rgba(255, 107, 213, 0.55),
-          0 0 26px rgba(79, 209, 255, 0.55);
-      }
-      50% {
-        box-shadow:
-          0 0 10px rgba(255, 255, 255, 0.6),
-          0 0 24px rgba(255, 107, 213, 0.8),
-          0 0 32px rgba(79, 209, 255, 0.8);
-      }
-      100% {
-        box-shadow:
-          0 0 8px rgba(255, 255, 255, 0.4),
-          0 0 18px rgba(255, 107, 213, 0.55),
-          0 0 26px rgba(79, 209, 255, 0.55);
-      }
-    }
-
-    @media (max-width: 900px) {
-      .ticker-label { display: none; }
-      .neon-qr img { width: 44px; height: 44px; }
-      .neon-qr-text { display: none; }
-      .board-main { flex-direction: column; }
-      .menu-column { width: 100%; }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
     }
   </style>
 </head>
 
-<body>
-  <div class="board">
-    <header class="board-header">
-      <div class="venue-name">Funcleson Funkatorium</div>
-
-      <div class="header-right">
-        <div class="header-qr-row">
-          <div class="neon-qr">
-            <div class="neon-qr-inner">
-              <div class="neon-qr-text">
-                <span>Scan to Check In</span>
-                <strong>Untappd Venue</strong>
-              </div>
-              <img src="assets/qr/Funcleson-Funkatorium-QR-Code.PNG" alt="QR code to Untappd Venue" />
-            </div>
+<body class="booting is-vault">
+  <div class="board" id="board">
+    <header class="top">
+      <h1 class="wordmark">Funcleson Funkatorium</h1>
+      <div class="top-right">
+        <div class="now" id="now" hidden>
+          <div class="bars" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img id="nowArt" alt="" />
+          <div class="now-text">
+            <div class="now-track" id="nowTrack"></div>
+            <div class="now-artist" id="nowArtist"></div>
           </div>
         </div>
-
-        <span class="section-label">On Tap</span>
-        <span class="small-timestamp" id="boardUpdated"></span>
+        <div class="clock" id="clock"></div>
       </div>
     </header>
 
-    <main class="board-main">
-      <div class="menu-column" id="menuColumnLeft"></div>
-      <div class="menu-column" id="menuColumnRight"></div>
+    <main class="stage">
+      <div class="rings" aria-hidden="true"></div>
+      <section class="menu" id="menu" hidden>
+        <div class="menu-head"><h2>On tap</h2><span class="menu-page" id="menuPage"></span></div>
+        <div class="cols" id="cols"></div>
+      </section>
+      <section class="vault" id="vault">
+        <div class="vault-kicker">House beers</div>
+        <div class="vault-body" id="vaultBody">
+          <h2 class="vault-name" id="vaultName"></h2>
+          <div class="vault-style" id="vaultStyle"></div>
+          <div class="vault-notes" id="vaultNotes"></div>
+          <div class="vault-abv" id="vaultAbv"></div>
+        </div>
+        <div class="strip" id="strip" aria-hidden="true"></div>
+      </section>
+      <aside class="poster">
+        <div class="poster-frame"><img id="posterA" alt="" /><img id="posterB" alt="" /></div>
+        <div class="poster-cap" id="posterCap"></div>
+      </aside>
     </main>
 
-    <footer class="board-footer">
-      <div class="ticker-shell">
-        <div class="ticker-label">
-          <span class="ticker-label-dot"></span>
-          <span>Live Check-ins</span>
-        </div>
-
-        <div class="ticker-window">
-          <div class="ticker-track" id="tickerTrack">
-            <div class="ticker-content" id="tickerContent">
-              <span class="ticker-empty">
-                Waiting for check-ins… open Untappd and log a beer at this venue.
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="status-pill">
-          <span class="status-label">Status</span>
-          <span class="status-time" id="statusTime">Updating…</span>
-        </div>
+    <footer class="foot">
+      <div class="feed">
+        <div class="feed-label" id="feedLabel"></div>
+        <div class="feed-card" id="feedCard"></div>
       </div>
+      <div class="scan">
+        <div class="scan-text">Scan to check in<br />on Untappd</div>
+        <img src="assets/qr/Funcleson-Funkatorium-QR-Code.PNG" alt="QR code for the Funcleson Funkatorium venue on Untappd" />
+      </div>
+      <div class="alert" id="alert" hidden></div>
     </footer>
   </div>
 
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+    <div class="panel-box">
+      <h2 id="panelTitle">Board status</h2>
+      <dl>
+        <dt>Tap list</dt><dd id="stMenu">Not checked yet</dd>
+        <dt>Check-ins</dt><dd id="stFeed">Not checked yet</dd>
+        <dt>Spotify</dt><dd id="stSpotify">Not connected</dd>
+      </dl>
+      <div class="panel-btns">
+        <button class="main" id="btnClose">Close</button>
+        <button id="btnRefresh">Refresh now</button>
+        <button id="btnSpotify">Connect Spotify</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // ========= TAP LIST VIA GOOGLE SHEETS =========
-    const GOOGLE_SHEET_CSV_URL =
-      "https://docs.google.com/spreadsheets/d/e/2PACX-1vS8XJ2EmSMTcR_XrbIegnEEZvGCmix6h9EnEgQi-QwUpIM0JQ0GkdtbiD1X5V29gdG_S81hKd3Eh6QA/pub?output=csv";
+  "use strict";
 
-    const CATEGORY_FILTERS = [];
-    let BEERS = [];
+  // ===================== SETTINGS =====================
+  const CONFIG = {
+    // Google Sheet: File > Share > Publish to web > CSV. Paste that link here.
+    sheetUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vS8XJ2EmSMTcR_XrbIegnEEZvGCmix6h9EnEgQi-QwUpIM0JQ0GkdtbiD1X5V29gdG_S81hKd3Eh6QA/pub?output=csv",
+    // Used when the sheet is unavailable. Same columns as the sheet.
+    backupMenu: "menu.csv",
+    venueName: "Funcleson Funkatorium",
+    venueRss: "https://untappd.com/rss/venue/9899874",
+    showComments: true,          // false hides what people wrote and keeps only beer + rating
+    spotifyClientId: "2d65a25b08094613b3a685c6f9a513f2", // public ID, not a secret
+    menuEveryMs: 2 * 60 * 1000,
+    feedEveryMs: 5 * 60 * 1000,  // the feed service allows 1500 requests a day
+    updateCheckMs: 15 * 60 * 1000,
+    posterMs: 14000,
+    checkinMs: 9000,
+    menuPageMs: 16000,
+    menuMaxStaleMs: 24 * 3600 * 1000,
+    liveWithinMs: 72 * 3600 * 1000
+  };
 
-    const boardUpdated = document.getElementById("boardUpdated");
+  // Label art in assets/posters. Facts are copied from the labels; blank means the label does not say.
+  const POSTERS = [
+    { id: "a-hinderance-no-more", name: "A Hinderance No More!", style: "American Brown Ale", notes: "Conditioned on roasted almonds, vanilla and birthday cake", abv: "6.5", color: "#e3bf82" },
+    { id: "breakfast-of-beer-pong-champions", name: "Breakfast of Beer Pong Champions", style: "French Toast Stout", notes: "Milk stout with maple syrup, Funclebread, cinnamon sticks and lactose", abv: "8.0", color: "#ee7fa6" },
+    { id: "coconut-bartender", name: "Coconut Bartender", style: "Milk Stout", notes: "With toasted coconut chips", abv: "6.6", color: "#e0994a" },
+    { id: "funcledaze", name: "Funcledaze", style: "", notes: "With natural lemon and strawberry puree", abv: "5.5", color: "#fff03a" },
+    { id: "funclescrumptious", name: "Funclescrumptious", style: "Milk Stout", notes: "", abv: "7.2", color: "#ff5c6c" },
+    { id: "holy-ratrimony", name: "Holy Ratrimony", style: "", notes: "", abv: "", color: "#e7a9c9" },
+    { id: "ipassum-and-friends", name: "IPAssum & Friends", style: "Hazy NEIPA", notes: "Our first hazy NEIPA", abv: "7.6", color: "#f0cb5b" },
+    { id: "neanderthalitan-stout", name: "Neanderthalitan Stout", style: "Stout", notes: "", abv: "6.9", color: "#f08a3c" },
+    { id: "purpaul-drank", name: "Purpaul Drank", style: "Imperial Cream Ale", notes: "With blackberry puree, mango and açaí", abv: "9.6", color: "#b592f0" },
+    { id: "resonance-in-the-funcleverse", name: "Resonance in the Funcleverse", style: "Brown Ale", notes: "With apple cider, cinnamon and nutmeg", abv: "9.7", color: "#ffab1f" },
+    { id: "road-to-funclerado", name: "The Road to Funclerado", style: "Golden Stout", notes: "With coffee, vanilla and cacao nibs", abv: "10.5", color: "#ecc567" },
+    { id: "scream-it", name: "Scream It", style: "Ice Cream Pastry Stout", notes: "", abv: "8.4", color: "#ff9dba" },
+    { id: "slave-to-the-check-ins", name: "Slave to the Check-ins", style: "Blonde Coffee Stout", notes: "With hazelnut", abv: "7.4", color: "#ff3f78" },
+    { id: "smooth-criminals", name: "Smooth Criminals", style: "", notes: "", abv: "", color: "#ff8a1f" },
+    { id: "the-beer-of-beers", name: "The Beer of Beers", style: "", notes: "Mind, body, spirit", abv: "", color: "#5cb4ee" },
+    { id: "the-light-at-the-end-of-the-night", name: "The Light at the End of the Night", style: "Imperial Stout", notes: "Blueberry edition", abv: "8.2", color: "#8db0f2" },
+    { id: "the-perfect-fathers-xoco", name: "The Perfect Father's Xoco", style: "Mexican Spice Pastry Stout", notes: "", abv: "8.1", color: "#ff7a3d" },
+    { id: "the-shmee", name: "The Shmee", style: "", notes: "", abv: "", color: "#8fdc3c" },
+    { id: "three-hos", name: "Three Hos", style: "Holiday Spice Milk Stout", notes: "", abv: "6", color: "#ff6b62" }
+  ];
 
-    // RFC 4180-style CSV parser: handles quoted fields, escaped quotes ("")
-    // and commas/newlines inside quotes.
-    function parseCSV(csv) {
-      const rows = [];
-      let row = [];
-      let field = "";
-      let inQuotes = false;
+  // ===================== HELPERS =====================
+  const $ = (id) => document.getElementById(id);
 
-      for (let i = 0; i < csv.length; i++) {
-        const ch = csv[i];
-        if (inQuotes) {
-          if (ch === '"') {
-            if (csv[i + 1] === '"') { field += '"'; i++; }
-            else inQuotes = false;
-          } else {
-            field += ch;
-          }
-        } else if (ch === '"') {
-          inQuotes = true;
-        } else if (ch === ",") {
-          row.push(field);
-          field = "";
-        } else if (ch === "\n" || ch === "\r") {
-          if (ch === "\r" && csv[i + 1] === "\n") i++;
-          row.push(field);
-          field = "";
-          rows.push(row);
-          row = [];
-        } else {
-          field += ch;
-        }
-      }
-      if (field !== "" || row.length) {
-        row.push(field);
-        rows.push(row);
-      }
+  // All outside text goes through here as textContent. Never use innerHTML in this
+  // file: beer names and check-ins are written by strangers.
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
 
-      if (rows.length < 2) return [];
+  // Drops control and text-direction characters, collapses spaces, caps length.
+  function clean(value, max) {
+    const text = String(value === undefined || value === null ? "" : value)
+      .replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, " ")
+      .replace(/\s+/g, " ").trim();
+    const chars = Array.from(text);
+    return chars.length > max ? chars.slice(0, max - 1).join("").trim() + "…" : text;
+  }
 
-      // Lowercase headers so sheet columns work no matter how they're capitalized.
-      const headers = rows[0].map(h => h.trim().toLowerCase());
-      const beers = [];
+  // "The Perfect Father's Xoco" and "perfect fathers xoco" should match.
+  function matchKey(name) {
+    return String(name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+      .replace(/^(the|a|an) /, "");
+  }
+  const POSTER_BY_KEY = new Map();
+  POSTERS.forEach((p) => { POSTER_BY_KEY.set(matchKey(p.name), p); POSTER_BY_KEY.set(matchKey(p.id), p); });
 
-      for (let i = 1; i < rows.length; i++) {
-        const cells = rows[i];
-        if (cells.every(c => c.trim() === "")) continue;
+  const store = {
+    get(key) { try { return JSON.parse(localStorage.getItem("fb." + key)); } catch (e) { return null; } },
+    set(key, val) { try { localStorage.setItem("fb." + key, JSON.stringify(val)); } catch (e) { /* storage blocked or full */ } },
+    del(key) { try { localStorage.removeItem("fb." + key); } catch (e) { /* storage blocked */ } }
+  };
 
-        const obj = {};
-        headers.forEach((h, idx) => {
-          obj[h] = (cells[idx] || "").trim();
-        });
-        beers.push(obj);
-      }
-      return beers;
+  async function request(url, options, timeoutMs) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs || 12000);
+    try {
+      const res = await fetch(url, Object.assign({ cache: "no-store" }, options, { signal: ctrl.signal }));
+      const body = await res.text(); // read inside the timeout so a stalled download also aborts
+      return { ok: res.ok, status: res.status, body, retryAfter: Number(res.headers.get("Retry-After")) || 0 };
+    } finally {
+      clearTimeout(timer);
     }
+  }
 
-    async function fetchBeersFromSheet() {
-      try {
-        const url = GOOGLE_SHEET_CSV_URL + "&_=" + Date.now();
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) throw new Error("Sheet request failed: " + res.status);
-        const text = await res.text();
-        BEERS = parseCSV(text);
-        buildMenu();
-      } catch (e) {
-        console.error("Error loading beer sheet:", e);
-        // Only show an error if we have nothing to display; otherwise keep
-        // the last good menu on screen.
-        if (!BEERS.length) {
-          const leftCol = document.getElementById("menuColumnLeft");
-          leftCol.innerHTML = "";
-          const msg = document.createElement("div");
-          msg.className = "ticker-empty";
-          msg.textContent = "Menu unavailable — retrying shortly…";
-          leftCol.appendChild(msg);
-        }
-      }
+  // Repeats a job forever, waiting for each run to finish. An error never stops the loop.
+  function loop(job, everyMs) {
+    const run = async () => {
+      let next;
+      try { next = await job(); } catch (e) { console.error(e); }
+      setTimeout(run, typeof next === "number" ? next : everyMs);
+    };
+    return run();
+  }
+
+  const clockTime = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  // ===================== STATUS =====================
+  const problems = new Map();
+  function setStatus(name, id, text, problem) {
+    $(id).textContent = text;
+    $(id).className = problem ? "bad" : "";
+    if (problem) problems.set(name, problem); else problems.delete(name);
+    $("alert").hidden = problems.size === 0;
+    $("alert").textContent = Array.from(problems.values()).join(", ");
+  }
+
+  // ===================== TAP LIST =====================
+  function parseCSV(csv) {
+    const rows = [];
+    let row = [], field = "", quoted = false;
+    for (let i = 0; i < csv.length; i++) {
+      const ch = csv[i];
+      if (quoted) {
+        if (ch !== '"') field += ch;
+        else if (csv[i + 1] === '"') { field += '"'; i++; }
+        else quoted = false;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ",") { row.push(field); field = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && csv[i + 1] === "\n") i++;
+        row.push(field); rows.push(row); row = []; field = "";
+      } else field += ch;
     }
-
-    function buildMenu() {
-      const leftCol = document.getElementById("menuColumnLeft");
-      const rightCol = document.getElementById("menuColumnRight");
-      leftCol.innerHTML = "";
-      rightCol.innerHTML = "";
-
-      let beers = [...BEERS];
-
-      beers = beers.filter((beer) => {
-        const activeStr = (beer.active || "").toLowerCase();
-        const isActive =
-          activeStr === "" ||
-          activeStr === "true" ||
-          activeStr === "yes" ||
-          activeStr === "y" ||
-          activeStr === "1";
-        if (!isActive) return false;
-
-        if (CATEGORY_FILTERS.length === 0) return true;
-        return CATEGORY_FILTERS.includes((beer.category || "").trim());
-      });
-
-      beers.sort((a, b) => {
-        const ca = (a.category || "");
-        const cb = (b.category || "");
-        if (ca < cb) return -1;
-        if (ca > cb) return 1;
-        const ta = parseInt(a.tap, 10) || 0;
-        const tb = parseInt(b.tap, 10) || 0;
-        return ta - tb;
-      });
-
-      // Group beers by category so categories stay together in columns
-      function groupByCategory(beers) {
-        const groups = {};
-        beers.forEach((beer) => {
-          const cat = (beer.category || "").trim() || "Other";
-          if (!groups[cat]) groups[cat] = [];
-          groups[cat].push(beer);
-        });
-        return groups;
-      }
-
-      const grouped = groupByCategory(beers);
-
-      const leftBeers = [];
-      const rightBeers = [];
-      const half = Math.ceil(beers.length / 2);
-
-      // Keep categories together when possible. Once a category overflows to
-      // the right column, everything after it goes right too, so the sorted
-      // order reads correctly across the board.
-      let overflowed = false;
-      Object.values(grouped).forEach((list) => {
-        if (!overflowed && leftBeers.length + list.length <= half) {
-          leftBeers.push(...list);
-        } else {
-          overflowed = true;
-          rightBeers.push(...list);
-        }
-      });
-
-      // If a single oversized category left the first column empty, split it
-      // across both columns instead.
-      if (!leftBeers.length && rightBeers.length > 1) {
-        leftBeers.push(...rightBeers.splice(0, half));
-      }
-
-
-      function renderColumn(list, container) {
-        let lastCategory = null;
-
-        list.forEach((beer) => {
-          const cat = (beer.category || "").trim();
-
-          if (cat && cat !== lastCategory) {
-            const header = document.createElement("div");
-            header.className = "section-label";
-            header.textContent = cat;
-            container.appendChild(header);
-            lastCategory = cat;
-          }
-
-          const row = document.createElement("div");
-          row.className = "beer-row";
-
-          const top = document.createElement("div");
-          top.className = "beer-top";
-
-          const name = document.createElement("div");
-          name.className = "beer-name";
-          name.textContent = beer.name || "";
-
-          const brewery = document.createElement("div");
-          brewery.className = "beer-brewery";
-          brewery.textContent = beer.brewery || "";
-
-          const rightMeta = document.createElement("div");
-          rightMeta.style.display = "flex";
-          rightMeta.style.flexShrink = "0";
-          rightMeta.style.alignItems = "center";
-          rightMeta.style.gap = "6px";
-
-          const tapVal = beer.tap || "";
-          if (tapVal) {
-            const tap = document.createElement("span");
-            tap.className = "tap-badge";
-            tap.textContent = `Tap ${tapVal}`;
-            rightMeta.appendChild(tap);
-          }
-
-          const featStr = (beer.featured || "").toLowerCase();
-          const isFeatured =
-            featStr === "true" || featStr === "yes" || featStr === "y" || featStr === "1";
-
-          if (isFeatured) {
-            const feat = document.createElement("span");
-            feat.className = "featured-tag";
-            feat.textContent = "Featured";
-            rightMeta.appendChild(feat);
-          }
-
-          // Name stack (beer name + brewery)
-          const nameWrap = document.createElement("div");
-          nameWrap.style.display = "flex";
-          nameWrap.style.flexDirection = "column";
-          nameWrap.style.minWidth = "0";
-
-          nameWrap.appendChild(name);
-          if (brewery.textContent.trim()) nameWrap.appendChild(brewery);
-
-          top.appendChild(nameWrap);
-          top.appendChild(rightMeta);
-
-          const metaInline = document.createElement("div");
-          metaInline.className = "beer-meta-inline";
-          const bits = [];
-          if (beer.abv) bits.push(beer.abv);
-          if (beer.ibu) bits.push(beer.ibu);
-          if (beer.pour) bits.push(beer.pour);
-          metaInline.textContent = bits.join(" · ");
-
-          const bottom = document.createElement("div");
-          bottom.className = "beer-bottom";
-
-          const style = document.createElement("div");
-          style.className = "beer-style";
-          style.textContent = beer.style || "";
-
-          const price = document.createElement("div");
-          price.className = "beer-price";
-          price.textContent = beer.price || "";
-
-          bottom.appendChild(style);
-          bottom.appendChild(price);
-
-          row.appendChild(top);
-          if (bits.length) row.appendChild(metaInline);
-          row.appendChild(bottom);
-
-          container.appendChild(row);
-        });
-      }
-
-      renderColumn(leftBeers, leftCol);
-      renderColumn(rightBeers, rightCol);
-
-      if (boardUpdated) {
-        const now = new Date();
-        boardUpdated.textContent = "Updated " + now.toLocaleTimeString();
-      }
-    }
-
-    // ========= TICKER CONFIG (Untappd) =========
-    const VENUE_RSS_URL = "https://untappd.com/rss/venue/9899874";
-    const REFRESH_MS = 60000;
-    const MAX_AGE_HOURS = 72;
-
-    const tickerTrack = document.getElementById("tickerTrack");
-    const statusTime = document.getElementById("statusTime");
-
-    let tickerData = [];
-    let tickerIndex = 0;
-    let tickerRotationTimer = null;
-
-    function timeAgo(dateString) {
-      const then = new Date(dateString);
-      if (isNaN(then)) return "";
-      const now = new Date();
-      const diffMs = now - then;
-      const minutes = Math.floor(diffMs / 60000);
-      const hours = Math.floor(minutes / 60);
-
-      if (minutes < 1) return "just now";
-      if (minutes < 60) return `${minutes} min ago`;
-      if (hours < 24) return `${hours} hr${hours !== 1 ? "s" : ""} ago`;
-      const days = Math.floor(hours / 24);
-      return `${days} day${days !== 1 ? "s" : ""} ago`;
-    }
-
-    function isRecentEnough(dateString) {
-      const then = new Date(dateString);
-      if (isNaN(then)) return false;
-      const now = new Date();
-      const diffMs = now - then;
-      const hours = diffMs / (1000 * 60 * 60);
-      return hours <= MAX_AGE_HOURS;
-    }
-
-    // Feed content (usernames, beer names) is external data — escape it
-    // before it goes anywhere near innerHTML.
-    function escapeHtml(str) {
-      const div = document.createElement("div");
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    function cleanBeerName(name) {
-      if (!name) return "";
-      return name.replace(/^(a |an )/i, "").trim();
-    }
-
-    function parseRating(item) {
-      const raw = (item.description || "") + " " + (item.content || "");
-      const text = raw.replace(/<[^>]+>/g, " ");
-
-      let match = text.match(/\(([0-9.]+)\s*\/\s*5/i);
-      if (match) return match[1];
-
-      match = text.match(/([0-9.]+)\s*\/\s*5/i);
-      if (match) return match[1];
-
-      match = text.match(/Rating:\s*([0-9.]+)/i);
-      if (match) return match[1];
-
-      return "";
-    }
-
-    function parseUntappdTitle(title) {
-      let user = "";
-      let beer = "";
-      let brewery = "";
-      if (!title) return { user, beer, brewery };
-
-      let base = title;
-      const atIndex = base.toLowerCase().lastIndexOf(" at ");
-      if (atIndex !== -1) base = base.slice(0, atIndex);
-
-      let parts = base.split(" is drinking ");
-      if (parts.length === 1) parts = base.split(" drank ");
-
-      let rest = "";
-      if (parts.length > 1) {
-        user = parts[0].trim();
-        rest = parts[1].trim();
-      } else {
-        rest = base.trim();
-      }
-
-      let beerCandidate = rest;
-      let breweryCandidate = "";
-
-      const bySplit = rest.split(" by ");
-      if (bySplit.length > 1) {
-        beerCandidate = bySplit[0].trim();
-        breweryCandidate = bySplit.slice(1).join(" by ").trim();
-      }
-
-      if (!breweryCandidate) {
-        const parenMatch = beerCandidate.match(/\(([^)]+)\)\s*$/);
-        if (parenMatch) {
-          breweryCandidate = parenMatch[1].trim();
-          beerCandidate = beerCandidate.replace(/\s*\([^)]+\)\s*$/, "").trim();
-        }
-      }
-
-      beer = beerCandidate;
-      brewery = breweryCandidate;
-      return { user, beer, brewery };
-    }
-
-    function buildTicker(items) {
-      tickerTrack.innerHTML = "";
-
-      if (tickerRotationTimer) {
-        clearInterval(tickerRotationTimer);
-        tickerRotationTimer = null;
-      }
-
-      if (!items || !items.length) {
-        renderEmptyTicker("No recent check-ins.");
-        return;
-      }
-
-      const recentItems = items.filter((item) => isRecentEnough(item.pubDate));
-      if (!recentItems.length) {
-        renderEmptyTicker("No check-ins in the selected time window.");
-        return;
-      }
-
-      const maxItems = Math.min(recentItems.length, 20);
-      tickerData = recentItems.slice(0, maxItems);
-      tickerIndex = 0;
-
-      renderTickerCard(tickerData[tickerIndex], true);
-
-      if (tickerData.length > 1) {
-        tickerRotationTimer = setInterval(() => {
-          tickerIndex = (tickerIndex + 1) % tickerData.length;
-          renderTickerCard(tickerData[tickerIndex], false);
-        }, 8000);
-      }
-    }
-
-    function renderEmptyTicker(message) {
-      const card = document.createElement("div");
-      card.className = "ticker-card";
-      card.innerHTML = `
-        <div class="ticker-line-main">
-          <span class="ticker-empty">${message}</span>
-        </div>
-      `;
-      tickerTrack.appendChild(card);
-    }
-
-    function renderTickerCard(item, immediate) {
-      const { user, beer, brewery } = parseUntappdTitle(item.title);
-      const cleanBeer = cleanBeerName(beer);
-      const rating = parseRating(item);
-      const time = timeAgo(item.pubDate);
-
-      const oldCard = tickerTrack.querySelector(".ticker-card");
-
-      const newCard = document.createElement("div");
-      newCard.className = "ticker-card";
-      newCard.innerHTML = `
-        <div class="ticker-line-main">
-          <span class="ticker-user">${escapeHtml(user || "Someone")}</span>
-          ${cleanBeer ? '<span class="ticker-separator">·</span>' : ""}
-          ${
-            cleanBeer
-              ? `<span class="ticker-beer">${escapeHtml(cleanBeer)}${brewery ? " by " + escapeHtml(brewery) : ""}</span>`
-              : ""
-          }
-        </div>
-        <div class="ticker-line-sub">
-          ${rating ? `<span class="ticker-rating">Rated ${escapeHtml(rating)}/5</span>` : ""}
-          ${rating && time ? '<span class="ticker-separator">·</span>' : ""}
-          ${time ? `<span class="ticker-time">${time}</span>` : ""}
-        </div>
-      `;
-
-      if (immediate || !oldCard) {
-        tickerTrack.innerHTML = "";
-        tickerTrack.appendChild(newCard);
-        return;
-      }
-
-      newCard.classList.add("ticker-card--incoming");
-      tickerTrack.appendChild(newCard);
-
-      requestAnimationFrame(() => {
-        oldCard.classList.add("ticker-card--outgoing");
-        newCard.classList.add("ticker-card--animate-in");
-      });
-
-      oldCard.addEventListener("animationend", () => {
-        if (oldCard.parentNode === tickerTrack) tickerTrack.removeChild(oldCard);
-      }, { once: true });
-
-      newCard.addEventListener("animationend", () => {
-        newCard.classList.remove("ticker-card--incoming", "ticker-card--animate-in");
-      }, { once: true });
-    }
-
-    let lastFeedKey = null;
-
-    async function fetchCheckins() {
-      try {
-        statusTime.textContent = "Updating…";
-
-        // Use a CORS-friendly proxy to avoid rss2json caching/staleness
-        const proxiedUrl =
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(VENUE_RSS_URL)}&_=${Date.now()}`;
-
-        const res = await fetch(proxiedUrl, { cache: "no-store" });
-        if (!res.ok) {
-          statusTime.textContent = "Feed error";
-          return;
-        }
-
-        const xmlText = await res.text();
-
-        // Parse RSS XML -> items array compatible with buildTicker()
-        const parser = new DOMParser();
-        const xml = parser.parseFromString(xmlText, "text/xml");
-
-        if (xml.querySelector("parsererror")) {
-          statusTime.textContent = "Feed error";
-          return;
-        }
-
-        const nodes = Array.from(xml.querySelectorAll("channel > item"));
-
-        const items = nodes.map((node) => {
-          const title = node.querySelector("title")?.textContent?.trim() || "";
-          const pubDate = node.querySelector("pubDate")?.textContent?.trim() || "";
-          const description = node.querySelector("description")?.textContent || "";
-
-          return {
-            title,
-            pubDate,
-            description,
-            content: description, // so parseRating() still works
-          };
-        });
-
-        // Only rebuild when the feed actually changed, so the rotation isn't
-        // reset back to the first check-in on every refresh.
-        const feedKey = items.map(i => i.title + "|" + i.pubDate).join("\n");
-        if (feedKey !== lastFeedKey) {
-          lastFeedKey = feedKey;
-          buildTicker(items);
-        } else if (tickerData.length === 1) {
-          // Keep the "x min ago" text fresh when a single card sits on screen.
-          renderTickerCard(tickerData[0], true);
-        }
-
-        statusTime.textContent = new Date().toLocaleTimeString();
-      } catch (err) {
-        console.error(err);
-        statusTime.textContent = "Network error";
-      }
-    }
-
-    function startAutoRefresh() {
-      fetchCheckins();
-      setInterval(fetchCheckins, REFRESH_MS);
-    }
-
-    document.addEventListener("DOMContentLoaded", () => {
-      fetchBeersFromSheet();
-      startAutoRefresh();
-      setInterval(fetchBeersFromSheet, 5 * 60 * 1000); // refresh beers every 5 min
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  const HEADER_ALIASES = { beer: "name", "beer name": "name", "tap #": "tap", "tap number": "tap", type: "style", image: "label", "label url": "label", "abv %": "abv" };
+  const YES = ["true", "yes", "y", "1", "x"];
+
+  // Throws when the text is not a tap list, e.g. a Google error or sign-in page.
+  function readMenu(csv) {
+    if (/^\s*</.test(csv)) throw new Error("Google sent a web page instead of the tap list");
+    const rows = parseCSV(csv.replace(/^\ufeff/, ""));
+    const heads = (rows[0] || []).map((h) => {
+      const key = h.trim().toLowerCase();
+      return Object.prototype.hasOwnProperty.call(HEADER_ALIASES, key) ? HEADER_ALIASES[key] : key;
     });
+    if (!heads.includes("name")) throw new Error("no 'name' column found");
+
+    const beers = [];
+    for (const cells of rows.slice(1)) {
+      const raw = new Map();
+      heads.forEach((h, i) => raw.set(h, cells[i] || ""));
+      const get = (key, max) => clean(raw.get(key), max);
+      const name = get("name", 80);
+      const active = get("active", 10).toLowerCase();
+      if (!name || (active !== "" && !YES.includes(active))) continue;
+
+      let abv = get("abv", 14).replace(/\s*abv\s*/i, "");
+      if (/^\d+(\.\d+)?%?$/.test(abv)) abv = Number(abv.replace("%", "")) + "%";
+      let price = get("price", 14);
+      if (/^\d+(\.\d+)?$/.test(price)) price = "$" + price;
+      let ibu = get("ibu", 14);
+      if (/^\d+(\.\d+)?$/.test(ibu)) ibu += " IBU";
+      const label = String(raw.get("label") || "").trim();
+
+      beers.push({
+        name, abv, price, ibu,
+        brewery: get("brewery", 60), style: get("style", 60), pour: get("pour", 20),
+        category: get("category", 40), tap: get("tap", 4),
+        featured: YES.includes(get("featured", 10).toLowerCase()),
+        label: /^https:\/\/\S+$/i.test(label) ? label : "",
+        poster: POSTER_BY_KEY.get(matchKey(raw.get("poster"))) || POSTER_BY_KEY.get(matchKey(name)) || null
+      });
+      if (beers.length >= 80) break;
+    }
+    const tapNo = (b) => { const n = parseInt(b.tap, 10); return isNaN(n) ? 9999 : n; };
+    beers.sort((a, b) => a.category.localeCompare(b.category) || tapNo(a) - tapNo(b));
+    return beers;
+  }
+
+  let beers = [];
+  let menuShown = "";
+
+  async function loadMenu() {
+    let failure = "";
+    let gone = false;
+    try {
+      const res = await request(CONFIG.sheetUrl + "&_=" + Date.now());
+      gone = res.status === 404 || res.status === 410;
+      if (!res.ok) throw new Error(gone ? "the Google Sheet has been deleted or unpublished" : "Google answered " + res.status);
+      const list = readMenu(res.body);
+      store.set("menu", { at: Date.now(), csv: res.body });
+      applyMenu(list);
+      setStatus("menu", "stMenu", list.length + (list.length === 1 ? " beer" : " beers") + " from the Google Sheet at " + clockTime(new Date()));
+      return;
+    } catch (e) {
+      failure = e.name === "AbortError" ? "Google took too long to answer" : e.message;
+    }
+
+    const fromCache = () => {
+      const saved = store.get("menu");
+      if (!saved || Date.now() - saved.at > CONFIG.menuMaxStaleMs) return null;
+      return { list: readMenu(saved.csv), from: "the copy saved " + new Date(saved.at).toLocaleString() };
+    };
+    const fromBackup = async () => {
+      const res = await request(CONFIG.backupMenu);
+      const list = res.ok ? readMenu(res.body) : [];
+      return list.length ? { list, from: "menu.csv" } : null;
+    };
+    // A blip should keep the current menu. A deleted sheet means menu.csv is in charge.
+    let found = null;
+    for (const source of gone ? [fromBackup, fromCache] : [fromCache, fromBackup]) {
+      try { found = await source(); } catch (e) { found = null; }
+      if (found) break;
+    }
+    applyMenu(found ? found.list : []);
+    setStatus("menu", "stMenu", "Sheet problem: " + failure + ". Showing " + (found ? found.from : "house beers instead") + ".", "Tap list offline");
+  }
+
+  function applyMenu(list) {
+    const key = JSON.stringify(list);
+    if (key === menuShown) return;
+    menuShown = key;
+    beers = list;
+    renderMenu();
+    buildPlaylist();
+  }
+
+  function labelImage(beer) {
+    if (!beer.label && !beer.poster) return null;
+    const img = el("img", "beer-label");
+    img.alt = "";
+    img.onerror = () => {
+      if (beer.label && beer.poster && !img.dataset.retried) { img.dataset.retried = "1"; img.src = "assets/posters/thumb/" + beer.poster.id + ".webp"; }
+      else img.style.visibility = "hidden";
+    };
+    img.src = beer.label || "assets/posters/thumb/" + beer.poster.id + ".webp";
+    return img;
+  }
+
+  function beerRow(beer) {
+    const row = el("div", "beer");
+    if (beer.tap) row.appendChild(el("div", "beer-tap", beer.tap));
+    const img = labelImage(beer);
+    if (img) row.appendChild(img);
+
+    const main = el("div", "beer-main");
+    main.appendChild(el("div", "beer-name", beer.name));
+    const sub = [beer.brewery, beer.style].filter(Boolean).join(", ");
+    if (sub) main.appendChild(el("div", "beer-sub", sub));
+    const rating = houseRating(beer.name);
+    const tags = [beer.featured ? "Featured" : "", rating ? "Rated " + rating + " here" : "", beer.ibu, beer.pour].filter(Boolean).join("  /  ");
+    if (tags) main.appendChild(el("div", "beer-tags", tags));
+    row.appendChild(main);
+
+    if (beer.abv || beer.price) {
+      const nums = el("div", "beer-nums");
+      if (beer.abv) nums.appendChild(el("div", "beer-abv", beer.abv));
+      if (beer.price) nums.appendChild(el("div", "beer-price", beer.price));
+      row.appendChild(nums);
+    }
+    return row;
+  }
+
+  // Splits measured rows into columns no taller than `limit`, repeating the
+  // category heading at the top of each column and never stranding one at the bottom.
+  function packColumns(list, sizes, limit) {
+    const columns = [];
+    let col = null, used = 0, cat = null;
+    list.forEach((beer, i) => {
+      let need = sizes.rows[i] + (beer.category && beer.category !== cat ? sizes.heads.get(beer.category) : 0);
+      if (!col || (used + need > limit && col.length)) {
+        col = []; columns.push(col); used = 0;
+        need = sizes.rows[i] + (beer.category ? sizes.heads.get(beer.category) : 0);
+      }
+      col.push(beer);
+      used += need;
+      cat = beer.category;
+    });
+    return columns;
+  }
+
+  let menuPages = [];
+  let menuPageAt = 0;
+  let menuTimer = null;
+
+  function renderMenu() {
+    clearInterval(menuTimer);
+    const hasMenu = beers.length > 0;
+    $("menu").hidden = !hasMenu;
+    $("vault").hidden = hasMenu;
+    document.body.classList.toggle("is-menu", hasMenu);
+    document.body.classList.toggle("is-vault", !hasMenu);
+    if (!hasMenu) return;
+
+    const cols = $("cols");
+    const height = cols.clientHeight;
+    const portrait = window.innerHeight >= window.innerWidth;
+    let result = null;
+
+    // Largest layout that fits on one screen wins; otherwise the compact one is paged.
+    for (const layout of [{ cls: "solo", n: 1 }, { cls: "", n: portrait ? 1 : 2 }, { cls: "tight", n: portrait ? 1 : 2 }]) {
+      cols.className = "cols " + layout.cls;
+      cols.textContent = "";
+      const probe = el("div", "col");
+      cols.appendChild(probe);
+      for (let i = 1; i < layout.n; i++) cols.appendChild(el("div", "col"));
+      const sizes = { rows: [], heads: new Map() };
+      for (const beer of beers) {
+        if (beer.category && !sizes.heads.has(beer.category)) {
+          probe.appendChild(el("div", "cat", "x")); // keeps :first-child off the one measured
+          const head = probe.appendChild(el("div", "cat", beer.category));
+          sizes.heads.set(beer.category, head.getBoundingClientRect().height);
+        }
+        sizes.rows.push(probe.appendChild(beerRow(beer)).getBoundingClientRect().height);
+      }
+      let columns = packColumns(beers, sizes, height);
+      const fits = columns.length <= layout.n;
+      if (fits && layout.n > 1) {
+        // Even the columns out: smallest height that still fits.
+        for (let limit = height / 4; limit < height; limit += height / 60) {
+          const even = packColumns(beers, sizes, limit);
+          if (even.length <= layout.n) { columns = even; break; }
+        }
+      }
+      result = { layout, columns };
+      if (fits) break;
+    }
+
+    menuPages = [];
+    for (let i = 0; i < result.columns.length; i += result.layout.n) menuPages.push(result.columns.slice(i, i + result.layout.n));
+    if (menuPageAt >= menuPages.length) menuPageAt = 0;
+    const draw = () => {
+      cols.textContent = "";
+      for (let i = 0; i < result.layout.n; i++) {
+        const col = cols.appendChild(el("div", "col"));
+        let cat = "";
+        (menuPages[menuPageAt][i] || []).forEach((beer) => {
+          if (beer.category && beer.category !== cat) col.appendChild(el("div", "cat", beer.category));
+          cat = beer.category;
+          col.appendChild(beerRow(beer));
+        });
+      }
+      $("menuPage").textContent = menuPages.length > 1 ? "Page " + (menuPageAt + 1) + " of " + menuPages.length : "";
+      cols.classList.remove("swap");
+    };
+    draw();
+    if (menuPages.length > 1) {
+      menuTimer = setInterval(() => {
+        cols.classList.add("swap");
+        menuPageAt = (menuPageAt + 1) % menuPages.length;
+        setTimeout(draw, 420);
+      }, CONFIG.menuPageMs);
+    }
+  }
+
+  // ===================== POSTERS =====================
+  let playlist = [];
+  let playAt = -1;
+  let frontPoster = $("posterA");
+  let posterTurn = 0;
+
+  function shuffled(list) {
+    const out = list.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  // Posters of beers that are pouring now, or every house beer if none are.
+  function buildPlaylist() {
+    const pouring = Array.from(new Set(beers.map((b) => b.poster).filter(Boolean)));
+    playlist = shuffled(pouring.length ? pouring : POSTERS);
+    playAt = -1;
+    nextPoster();
+  }
+
+  function nextPoster() {
+    if (!playlist.length) return;
+    if (playlist.length === 1 && playAt === 0) return;
+    playAt = (playAt + 1) % playlist.length;
+    const poster = playlist[playAt];
+    const turn = ++posterTurn;
+    const back = frontPoster === $("posterA") ? $("posterB") : $("posterA");
+    back.onload = () => {
+      if (turn !== posterTurn) return;
+      back.classList.add("on");
+      frontPoster.classList.remove("on");
+      frontPoster = back;
+      showPosterText(poster);
+    };
+    back.onerror = () => { if (turn === posterTurn) setTimeout(() => { if (turn === posterTurn) nextPoster(); }, 3000); };
+    back.alt = poster.name + " label art";
+    back.src = "assets/posters/" + poster.id + ".webp";
+  }
+
+  function showPosterText(poster) {
+    document.documentElement.style.setProperty("--accent", poster.color);
+    $("posterCap").textContent = poster.name;
+    const body = $("vaultBody");
+    body.classList.add("swap");
+    setTimeout(() => {
+      $("vaultName").textContent = poster.name.replace(/-/g, "-\u2060"); // no line break inside "Check-ins"
+      $("vaultName").className = "vault-name" + (poster.name.length > 22 ? " long" : "");
+      $("vaultStyle").textContent = poster.style;
+      $("vaultNotes").textContent = poster.notes;
+      $("vaultAbv").textContent = poster.abv ? Number(poster.abv) + "% ABV" : "";
+      const strip = $("strip");
+      strip.textContent = "";
+      for (let i = 0; i < Math.min(12, playlist.length); i++) {
+        const img = el("img");
+        img.alt = "";
+        img.src = "assets/posters/thumb/" + playlist[(playAt + i) % playlist.length].id + ".webp";
+        strip.appendChild(img);
+      }
+      body.classList.remove("swap");
+    }, 450);
+  }
+
+  // ===================== CHECK-INS =====================
+  let checkins = [];
+  let checkinAt = -1;
+  let checkinsKey = "";
+
+  // rss2json leaves entities such as &amp; in place. DOMParser documents never run scripts.
+  const decode = (text) => new DOMParser().parseFromString(String(text || ""), "text/html").documentElement.textContent;
+
+  function readCheckin(title, description, date) {
+    let text = clean(title, 300);
+    const venue = " at " + CONFIG.venueName;
+    if (text.toLowerCase().endsWith(venue.toLowerCase())) text = text.slice(0, -venue.length);
+    const parts = text.match(/^(.*?) (?:is drinking|drank) (?:an? )?(.+)$/i);
+    if (!parts || isNaN(date)) return null;
+    const words = clean(description, 600);
+    const stars = words.match(/\(([0-5](?:\.\d+)?)\/5 Stars?\)\s*$/i);
+    return {
+      user: clean(parts[1], 32) || "Someone",
+      beer: clean(parts[2], 80),
+      rating: stars ? Number(stars[1]) : null,
+      comment: CONFIG.showComments ? clean(words.replace(/\([\d.]+\/5 Stars?\)\s*$/i, "").replace(/https?:\/\/\S+/gi, ""), 140) : "",
+      at: date.getTime()
+    };
+  }
+
+  const FEEDS = [
+    { name: "rss2json", url: () => "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(CONFIG.venueRss),
+      read(body) {
+        const data = JSON.parse(body);
+        if (data.status !== "ok" || !Array.isArray(data.items)) throw new Error("unexpected answer");
+        // Its dates are UTC but do not say so.
+        return data.items.map((i) => readCheckin(decode(i.title), decode(i.description), new Date(String(i.pubDate).replace(" ", "T") + "Z")));
+      } },
+    { name: "allorigins", url: () => "https://api.allorigins.win/raw?url=" + encodeURIComponent(CONFIG.venueRss),
+      read(body) {
+        const xml = new DOMParser().parseFromString(body, "text/xml");
+        if (xml.querySelector("parsererror") || !xml.querySelector("rss > channel")) throw new Error("not a feed");
+        const get = (item, tag) => { const n = item.querySelector(tag); return n ? n.textContent : ""; };
+        return Array.from(xml.querySelectorAll("channel > item")).map((i) => readCheckin(get(i, "title"), get(i, "description"), new Date(get(i, "pubDate"))));
+      } }
+  ];
+
+  async function loadCheckins() {
+    for (const feed of FEEDS) {
+      try {
+        const res = await request(feed.url());
+        if (!res.ok) throw new Error("answered " + res.status);
+        const list = feed.read(res.body).filter(Boolean).sort((a, b) => b.at - a.at).slice(0, 25);
+        store.set("checkins", list);
+        applyCheckins(list);
+        setStatus("feed", "stFeed", list.length + (list.length === 1 ? " check-in via " : " check-ins via ") + feed.name + ", newest " + (list[0] ? ago(list[0].at) : "none"));
+        return;
+      } catch (e) {
+        console.warn("Check-ins via " + feed.name + ":", e.message);
+      }
+    }
+    setStatus("feed", "stFeed", "Both feed services failed. Showing the last check-ins received.", "Check-ins offline");
+  }
+
+  function applyCheckins(list) {
+    const key = JSON.stringify(list);
+    if (key === checkinsKey) return;
+    checkinsKey = key;
+    checkins = list;
+    checkinAt = -1;
+    nextCheckin();
+    if (beers.length) renderMenu(); // house ratings may have changed
+  }
+
+  function houseRating(name) {
+    const key = matchKey(name);
+    const found = checkins.filter((c) => c.rating !== null && matchKey(c.beer) === key);
+    if (!found.length) return "";
+    return String(Math.round(found.reduce((sum, c) => sum + c.rating, 0) / found.length * 10) / 10);
+  }
+
+  function ago(at) {
+    const min = Math.floor((Date.now() - at) / 60000);
+    if (min < 1) return "just now";
+    if (min < 60) return min + " min ago";
+    if (min < 1440) return Math.floor(min / 60) + " hr ago";
+    if (min < 10080) return Math.floor(min / 1440) === 1 ? "yesterday" : Math.floor(min / 1440) + " days ago";
+    return new Date(at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function starMeter(rating) {
+    const wrap = el("span", "stars", "★★★★★");
+    wrap.setAttribute("role", "img");
+    wrap.setAttribute("aria-label", rating + " out of 5");
+    const fill = el("b", "", "★★★★★");
+    fill.style.width = Math.max(0, Math.min(100, rating * 20)) + "%";
+    wrap.appendChild(fill);
+    return wrap;
+  }
+
+  function nextCheckin() {
+    const card = $("feedCard");
+    const live = checkins.filter((c) => Date.now() - c.at < CONFIG.liveWithinMs);
+    const pool = (live.length ? live : checkins).slice(0, 12);
+    card.classList.add("swap");
+    setTimeout(() => {
+      $("feedLabel").textContent = live.length ? "Live check-ins" : pool.length ? "Last check-ins here" : "Untappd check-ins";
+      $("feedLabel").classList.toggle("live", live.length > 0);
+      card.textContent = "";
+      if (!pool.length) {
+        card.appendChild(el("div", "feed-main", "Check in your beer and see it up here"));
+      } else {
+        checkinAt = (checkinAt + 1) % pool.length;
+        const c = pool[checkinAt];
+        const main = el("div", "feed-main", c.user);
+        main.appendChild(el("span", "", " had "));
+        main.appendChild(document.createTextNode(c.beer));
+        const sub = el("div", "feed-sub");
+        if (c.rating !== null) { sub.appendChild(starMeter(c.rating)); sub.appendChild(el("strong", "", String(c.rating))); }
+        if (c.comment) sub.appendChild(el("span", "feed-quote", "“" + c.comment + "”"));
+        sub.appendChild(el("span", "", ago(c.at)));
+        card.appendChild(main);
+        card.appendChild(sub);
+      }
+      card.classList.remove("swap");
+    }, 460);
+  }
+
+  // ===================== SPOTIFY =====================
+  // Read-only access. The login is kept on this device and renews itself.
+  const SPOTIFY_REDIRECT = location.origin + location.pathname;
+
+  function randomText(length) {
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    return Array.from(crypto.getRandomValues(new Uint8Array(length)), (n) => letters[n % letters.length]).join("");
+  }
+
+  async function spotifyConnect() {
+    const verifier = randomText(64);
+    const state = randomText(24);
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    const challenge = btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    store.set("spLogin", { verifier, state });
+    location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+      response_type: "code", client_id: CONFIG.spotifyClientId, redirect_uri: SPOTIFY_REDIRECT, state,
+      scope: "user-read-currently-playing", code_challenge_method: "S256", code_challenge: challenge
+    });
+  }
+
+  function spotifyDisconnect(reason) {
+    store.del("sp");
+    showTrack(null);
+    $("btnSpotify").textContent = "Connect Spotify";
+    setStatus("spotify", "stSpotify", reason || "Not connected", reason ? "Spotify needs reconnecting" : "");
+  }
+
+  async function spotifyToken(params) {
+    const res = await request("https://accounts.spotify.com/api/token", {
+      method: "POST", body: new URLSearchParams(Object.assign({ client_id: CONFIG.spotifyClientId }, params))
+    });
+    if (!res.ok) { const err = new Error("Spotify login answered " + res.status); err.status = res.status; throw err; }
+    const data = JSON.parse(res.body);
+    const old = store.get("sp") || {};
+    const login = { access: data.access_token, refresh: data.refresh_token || old.refresh, until: Date.now() + (data.expires_in - 60) * 1000 };
+    store.set("sp", login);
+    return login;
+  }
+
+  async function spotifyFinishLogin() {
+    const query = new URLSearchParams(location.search);
+    if (!query.has("code") && !query.has("error")) return;
+    const saved = store.get("spLogin");
+    store.del("spLogin");
+    history.replaceState(null, "", location.pathname); // keep the code out of the address bar
+    if (query.has("error") || !saved || saved.state !== query.get("state")) { spotifyDisconnect("Login was cancelled or did not match. Try again."); return; }
+    try {
+      await spotifyToken({ grant_type: "authorization_code", code: query.get("code"), redirect_uri: SPOTIFY_REDIRECT, code_verifier: saved.verifier });
+    } catch (e) { spotifyDisconnect(e.message + ". Try again."); }
+  }
+
+  // Returns how long to wait before asking again.
+  async function spotifyPoll() {
+    let login = store.get("sp");
+    if (!login || !login.refresh) return 5000;
+    $("btnSpotify").textContent = "Disconnect Spotify";
+    if (Date.now() > login.until) {
+      try { login = await spotifyToken({ grant_type: "refresh_token", refresh_token: login.refresh }); }
+      catch (e) {
+        const now = store.get("sp");
+        if (now && now.refresh !== login.refresh) return 1000; // another tab already renewed it
+        if (e.status === 400 || e.status === 401) spotifyDisconnect("Spotify ended the login. Connect again.");
+        return 30000;
+      }
+    }
+    let res;
+    try {
+      res = await request("https://api.spotify.com/v1/me/player/currently-playing?additional_types=track,episode", { headers: { Authorization: "Bearer " + login.access } });
+    } catch (e) { return 30000; }
+    if (res.status === 401) { store.set("sp", Object.assign(login, { until: 0 })); return 5000; }
+    if (res.status === 429) return Math.max(30, res.retryAfter) * 1000;
+    if (res.status === 403) { showTrack(null); setStatus("spotify", "stSpotify", "Spotify refused access. Add this account under User Management in the Spotify developer dashboard.", "Spotify refused access"); return 300000; }
+    if (!res.ok) return 30000;
+    const data = res.status === 200 && res.body ? JSON.parse(res.body) : null;
+    const playing = Boolean(data && data.is_playing && data.item);
+    showTrack(playing ? data.item : null);
+    setStatus("spotify", "stSpotify", playing ? "Connected, playing" : "Connected, nothing playing");
+    return playing ? 8000 : 20000;
+  }
+
+  function showTrack(item) {
+    const now = $("now");
+    now.hidden = !item;
+    now.classList.toggle("playing", Boolean(item));
+    if (!item) return;
+    const show = item.show || null; // podcasts have a show instead of artists
+    $("nowTrack").textContent = clean(item.name, 120);
+    $("nowArtist").textContent = clean(show ? show.name : (item.artists || []).map((a) => a.name).join(", "), 120);
+    const images = (item.album && item.album.images) || item.images || (show && show.images) || [];
+    const image = images.find((i) => i.width && i.width <= 320) || images[0];
+    const art = $("nowArt");
+    art.hidden = !image;
+    if (image && art.getAttribute("src") !== image.url) art.src = image.url;
+  }
+
+  // ===================== OWNER PANEL =====================
+  let panelTimer = null;
+  function openPanel() {
+    $("panel").hidden = false;
+    $("btnClose").focus();
+    clearTimeout(panelTimer);
+    panelTimer = setTimeout(closePanel, 90000);
+  }
+  function closePanel() { $("panel").hidden = true; }
+
+  $("btnClose").onclick = closePanel;
+  $("btnRefresh").onclick = () => { loadMenu(); loadCheckins(); };
+  $("btnSpotify").onclick = () => { if (store.get("sp")) spotifyDisconnect(); else spotifyConnect(); };
+  $("board").addEventListener("click", openPanel);
+  document.addEventListener("keydown", (e) => {
+    const buttons = Array.from($("panel").querySelectorAll("button"));
+    const at = buttons.indexOf(document.activeElement);
+    if ($("panel").hidden) { if (e.key === "Enter") { e.preventDefault(); openPanel(); } }
+    else if (e.key === "Escape") closePanel();
+    else if (e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) { e.preventDefault(); buttons[(at + 1) % buttons.length].focus(); }
+    else if (e.key === "ArrowLeft" || e.key === "Tab") { e.preventDefault(); buttons[(at + buttons.length - 1) % buttons.length].focus(); }
+  });
+
+  // ===================== KEEPING THE TV HEALTHY =====================
+  // Reload when a new version of this page is published.
+  let pageText = null;
+  async function checkForUpdate() {
+    const res = await request(location.pathname);
+    if (!res.ok || !res.body.includes("funcleson-board")) return;
+    if (pageText !== null && res.body !== pageText) location.reload();
+    pageText = res.body;
+  }
+
+  function tick() { $("clock").textContent = clockTime(new Date()); }
+
+  // Nudge everything a few pixels now and then so nothing burns into the screen.
+  let nudge = 0;
+  function shiftPixels() {
+    const spots = [[0, 0], [3, 0], [3, 2], [0, 2], [-3, 2], [-3, 0], [-3, -2], [0, -2], [3, -2]];
+    nudge = (nudge + 1) % spots.length;
+    $("board").style.transform = "translate(" + spots[nudge][0] + "px," + spots[nudge][1] + "px)";
+  }
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderMenu, 200); });
+
+  // ===================== START =====================
+  (async function start() {
+    tick();
+    setInterval(tick, 5000);
+    setInterval(shiftPixels, 3 * 60 * 1000);
+    applyCheckins(store.get("checkins") || []);
+    setInterval(nextCheckin, CONFIG.checkinMs);
+    setInterval(nextPoster, CONFIG.posterMs);
+    loop(loadCheckins, CONFIG.feedEveryMs);
+    loop(checkForUpdate, CONFIG.updateCheckMs);
+    spotifyFinishLogin().then(() => loop(spotifyPoll, 20000));
+
+    // Wait for the first answer so the screen does not flash the wrong layout.
+    await Promise.race([loop(loadMenu, CONFIG.menuEveryMs), new Promise((done) => setTimeout(done, 6000))]);
+    if (!playlist.length) buildPlaylist();
+    document.body.classList.remove("booting");
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderMenu);
+    if (new URLSearchParams(location.search).has("setup")) openPanel();
+  })();
   </script>
 </body>
 </html>
